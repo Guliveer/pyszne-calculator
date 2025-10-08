@@ -1,208 +1,247 @@
-# Pyszne.pl Order Calculator
+# 🍕 Pyszne.pl Order Calculator
 
-A web application for calculating the total cost of Pyszne.pl orders for individuals and groups.
+[![Astro](https://img.shields.io/badge/Astro-5.14.1-FF5D01?style=flat&logo=astro&logoColor=white)](https://astro.build/)
+[![React](https://img.shields.io/badge/React-19.2.0-61DAFB?style=flat&logo=react&logoColor=black)](https://reactjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Latest-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.1.14-38B2AC?style=flat&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?style=flat&logo=vercel&logoColor=white)](https://vercel.com/)
 
-## Features
+> **Split food delivery costs fairly and effortlessly**  
+> A modern web calculator that eliminates the hassle of dividing Pyszne.pl orders among friends, roommates, or colleagues. Features dual calculation modes, advanced URL sharing with 70% compression, and intelligent Pyszne Pay discount handling.
 
-- **Individual Calculator**: Calculate your personal cost for your part of the order
-- **Group Calculator**: Calculate individual costs for each person in a group order with detailed breakdown
-- **Per-person Pyszne Pay discount**: 25 PLN discount applied individually to each person who has it
-- **Dynamic product management**: Add and remove products dynamically
-- **Cost sharing**: Automatic division of delivery and service fees among all people
-- **Input validation**: Non-negative price validation and error handling
-- **Responsive design**: Works on all devices
-- **English interface**: Complete English localization
+---
 
-## Formulas
+## 🚀 Quick Start
 
-### Individual Cost
-```
-Individual Cost = (person's_products_price - optional_pyszne_pay_discount) + (delivery_fee + service_fee) / amount_of_people
-```
-
-### Group Total Cost
-```
-Total Cost = (all_products_prices - optional_pyszne_pay_discount * amount_of_people_with_activated_pyszne_pay) + (delivery_fee + service_fee)
-```
-
-## Technologies
-
-- **Astro** - Web framework
-- **React** - UI library
-- **TypeScript** - Typed JavaScript
-- **Tailwind CSS** - CSS framework
-- **shadcn/ui** - UI components
-- **Lucide React** - Icons
-
-## Installation and Setup
-
-1. Clone the repository:
 ```bash
+# Clone and setup
 git clone https://github.com/Guliveer/pyszne-calculator.git
 cd pyszne-calculator
-```
-
-2. Install dependencies:
-```bash
 npm install
-```
 
-3. Start the development server:
-```bash
+# Start developing
 npm run dev
+# → Open http://localhost:4321
 ```
 
-4. Open your browser and go to `http://localhost:4321`
+---
 
-## Usage
+## ✨ Key Features
+
+### 🧮 **Dual Calculator Modes**
+- **Individual Calculator**: Calculate your personal share of a group order
+- **Group Calculator**: Manage multiple people with detailed per-person breakdowns
+
+### 🔗 **Smart URL Sharing**
+- Share calculations instantly with compressed URLs
+- **Up to 70% size reduction** using advanced compression algorithms
+- Persistent data storage with daily expiration
+
+### 💰 **Intelligent Discount Handling**
+- **Pyszne Pay discount**: Automatic 25 PLN per-person discount application
+- **Configurable platform support** via [`config.json`](config.json)
+- Fair cost distribution across all participants
+
+### 🎯 **Advanced Features**
+- **Dynamic product management**: Add/remove items on the fly
+- **Automatic fee splitting**: Delivery and service fees divided equally
+- **Input validation**: Robust error handling and non-negative price validation
+- **Responsive design**: Seamless experience across all devices
+- **Local storage**: Data persistence with smart expiration
+- **Static site generation**: Optimal performance and SEO
+
+---
+
+## 📊 How It Works
+
+### Individual Cost Formula
+```
+Individual Cost = (your_products_total - pyszne_pay_discount) + (delivery_fee + service_fee) ÷ total_people
+```
+
+### Group Total Formula
+```
+Total Cost = (all_products_total - pyszne_pay_discount × people_with_discount) + (delivery_fee + service_fee)
+```
+
+---
+
+## 🎮 Usage Guide
 
 ### Individual Calculator
-1. **Add your products**: Enter names and prices of products you ordered
-2. **Configure settings**:
-   - Check "Pyszne Pay" if you applied your discount to order
-   - Enter delivery fee
-   - Enter service fee
-   - Specify total number of people in the order
-3. **View result**: The app automatically calculates your personal cost
+Perfect for calculating your share when someone else is organizing the order.
+
+1. **📝 Add Your Items**: Enter the products you ordered with their prices
+2. **⚙️ Configure Settings**:
+   - ✅ Check "Pyszne Pay" if you have the discount
+   - 🚚 Enter delivery fee (will be split among everyone)
+   - 💼 Enter service fee (will be split among everyone)
+   - 👥 Specify total number of people in the order
+3. **💡 Get Your Cost**: Instantly see what you owe
 
 ### Group Calculator
-1. **Add people**: Add each person in the group
-2. **Add products per person**: For each person, add their individual products and prices
-3. **Set Pyszne Pay status**: Check the box for people who have Pyszne Pay discount
-4. **Configure fees**: Enter delivery and service fees (shared among all people)
-5. **View results**: See individual costs for each person and total order summary
+Ideal for order organizers managing multiple people.
 
-## Examples
+1. **👥 Add Participants**: Create entries for each person in the group
+2. **🛒 Add Items Per Person**: Assign products and prices to each participant
+3. **💳 Set Pyszne Pay Status**: Mark who has the discount activated
+4. **💰 Configure Shared Costs**: Enter delivery and service fees
+5. **📋 View Complete Breakdown**: See individual costs and order summary
 
-### Individual Calculator Example:
-- Your products: 25.50 PLN + 8.00 PLN = 33.50 PLN
-- Pyszne Pay discount: 0 PLN (not checked)
-- Delivery fee: 5.00 PLN
-- Service fee: 2.50 PLN
-- Total people: 2
+---
 
-**Calculation**: (33.50 - 0) + (5.00 + 2.50) / 2 = 33.50 + 3.75 = **37.25 PLN**
+## 💡 Real-World Examples
 
-### Group Calculator Example:
-- Alice: 25.00 PLN (has Pyszne Pay)
-- Bob: 20.00 PLN (no Pyszne Pay)
-- Delivery fee: 6.00 PLN
-- Service fee: 4.00 PLN
+### Individual Calculator Scenario
+You're part of a 3-person order and ordered items worth 28.50 PLN:
 
-**Individual costs**:
-- Alice: (25.00 - 25.00) + (6.00 + 4.00) / 2 = 0.00 + 5.00 = **5.00 PLN**
-- Bob: (20.00 - 0) + (6.00 + 4.00) / 2 = 20.00 + 5.00 = **25.00 PLN**
+```
+Your products: 15.00 PLN + 13.50 PLN = 28.50 PLN
+Pyszne Pay: ✅ Activated (-25.00 PLN)
+Delivery fee: 6.00 PLN ÷ 3 people = 2.00 PLN
+Service fee: 3.00 PLN ÷ 3 people = 1.00 PLN
 
-**Total order cost**: (25.00 + 20.00 - 25.00) + (6.00 + 4.00) = 20.00 + 10.00 = **30.00 PLN**
+Your cost: (28.50 - 25.00) + 2.00 + 1.00 = 6.50 PLN
+```
 
-## Project Structure
+### Group Calculator Scenario
+Office lunch order for 3 colleagues:
+
+| Person | Items | Pyszne Pay | Individual Cost |
+|--------|-------|------------|-----------------|
+| Alice | 22.00 PLN | ✅ Yes | (22.00 - 25.00) + 3.33 = **3.33 PLN** |
+| Bob | 18.50 PLN | ❌ No | (18.50 - 0) + 3.33 = **21.83 PLN** |
+| Carol | 25.00 PLN | ❌ No | (25.00 - 0) + 3.33 = **28.33 PLN** |
+
+*Shared costs: 6.00 PLN delivery + 4.00 PLN service = 10.00 PLN ÷ 3 = 3.33 PLN each*
+
+**Total order: 53.50 PLN** (65.50 - 25.00 discount + 10.00 fees)
+
+---
+
+## 🛠️ Technology Stack
+
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| **[Astro](https://astro.build/)** | 5.14.1 | Static site generation & web framework |
+| **[React](https://reactjs.org/)** | 19.2.0 | Interactive UI components |
+| **[TypeScript](https://www.typescriptlang.org/)** | Latest | Type-safe development |
+| **[Tailwind CSS](https://tailwindcss.com/)** | 4.1.14 | Utility-first styling |
+| **[shadcn/ui](https://ui.shadcn.com/)** | Latest | Modern UI component library |
+| **[Lucide React](https://lucide.dev/)** | 0.545.0 | Beautiful icons |
+| **[Radix UI](https://www.radix-ui.com/)** | Latest | Accessible primitives |
+
+---
+
+## 📁 Project Architecture
 
 ```
 src/
 ├── components/
-│   ├── ui/                      # shadcn/ui components
-│   ├── IndividualCalculator.tsx # Individual calculator component
-│   ├── GroupCalculator.tsx      # Group calculator component
-│   └── PyszneCalculator.tsx     # Main component with tabs
+│   ├── ui/                          # shadcn/ui component library
+│   │   ├── button.tsx               # Button component
+│   │   ├── card.tsx                 # Card layouts
+│   │   ├── checkbox.tsx             # Checkbox inputs
+│   │   ├── input.tsx                # Form inputs
+│   │   ├── label.tsx                # Form labels
+│   │   └── tabs.tsx                 # Tab navigation
+│   ├── CalculatorTabs.tsx           # Main tab switcher
+│   ├── CurrencyInput.tsx            # Specialized currency input
+│   ├── Footer.astro                 # Site footer
+│   ├── GroupCalculator.tsx          # Group calculation logic
+│   ├── Header.astro                 # Site header
+│   └── IndividualCalculator.tsx     # Individual calculation logic
 ├── layouts/
-│   └── Layout.astro             # Page layout
+│   └── Layout.astro                 # Base page layout
 ├── pages/
-│   ├── index.astro              # Main application page
-│   └── test.astro               # Test page for calculator logic
+│   ├── group/
+│   │   ├── [data].astro            # Shared group calculations
+│   │   └── index.astro             # Group calculator page
+│   ├── individual/
+│   │   ├── [data].astro            # Shared individual calculations
+│   │   └── index.astro             # Individual calculator page
+│   └── index.astro                  # Homepage
 ├── styles/
-│   └── global.css               # Global styles
+│   └── global.css                   # Global styles & Tailwind imports
 └── utils/
-    └── calculator.ts            # Calculator logic and utilities
+    ├── calculator.ts                # Core calculation logic
+    ├── config.ts                    # Configuration management
+    ├── inputHandling.ts             # Input validation & processing
+    ├── storage.ts                   # Local storage management
+    ├── urlCompression.ts            # URL compression algorithms
+    └── urlSharing.ts                # Share functionality
 ```
 
-## Testing
+---
 
-Visit `/test` to see automated tests of the calculator logic with various scenarios.
+## 🚀 Deployment
 
-## Deployment
+### Quick Deploy Options
 
-This project has been configured for static site generation to ensure compatibility with static hosting platforms like Vercel and GitHub Pages.
-
-### Configuration Changes Made
-
-The project was originally configured for server-side rendering (SSR) which caused 404 errors on static hosting platforms. The following changes were made to fix deployment issues:
-
-#### What Was Wrong
-- **Original configuration**: [`output: 'server'`](astro.config.mjs:7) in [`astro.config.mjs`](astro.config.mjs)
-- **Node.js adapter**: The project included `@astrojs/node` adapter for server-side rendering
-- **Dynamic routes**: Routes like [`/individual/[data]`](src/pages/individual/[data].astro) and [`/group/[data]`](src/pages/group/[data].astro) were not properly configured for static generation
-- **Result**: 404 errors when accessing dynamic routes on static hosting platforms
-
-#### Changes Made
-1. **Static output configuration**: Changed [`output: 'server'`](astro.config.mjs:7) to [`output: 'static'`](astro.config.mjs:7) in [`astro.config.mjs`](astro.config.mjs)
-2. **Removed Node.js adapter**: Removed server-side rendering adapter configuration
-3. **Added [`getStaticPaths()`](src/pages/individual/[data].astro:13) functions**: Added to dynamic routes [`[data].astro`](src/pages/individual/[data].astro) files
-4. **Client-side processing**: Moved URL parameter processing to client-side components using [`client:load`](src/pages/individual/[data].astro:29) directive
-
-#### Why This Fixes the Issue
-- **Static generation**: All pages are pre-built at build time, eliminating server dependencies
-- **Client-side routing**: Dynamic data processing happens in the browser, not on the server
-- **Platform compatibility**: Static files work on any hosting platform without server requirements
+| Platform | Status | Deploy Time |
+|----------|--------|-------------|
+| **[Vercel](https://vercel.com/)** | ✅ Recommended | ~2 minutes |
+| **[GitHub Pages](https://pages.github.com/)** | ✅ Free | ~5 minutes |
+| **[Netlify](https://netlify.com/)** | ✅ Compatible | ~3 minutes |
 
 ### Build Verification
 
-Before deploying, verify your build works correctly:
+Before deploying, ensure everything works:
 
 ```bash
-# Build the project
+# Build for production
 npm run build
 
-# Preview the built site locally
+# Test the build locally
 npm run preview
 ```
 
-**Verification checklist:**
+**✅ Verification Checklist:**
 - [ ] Build completes without errors
-- [ ] Preview server starts successfully at `http://localhost:4321`
-- [ ] All routes are accessible (/, /individual, /group)
+- [ ] Preview server starts at `http://localhost:4321`
+- [ ] All routes accessible (/, /individual, /group)
 - [ ] Dynamic routes work with URL parameters
-- [ ] Calculator functionality works in preview mode
+- [ ] Calculator functionality works correctly
+- [ ] Share URLs generate and load properly
 
-### Deploying to Vercel
+---
 
-#### Method 1: GitHub Integration (Recommended)
+## 📦 Vercel Deployment
 
-1. **Push to GitHub**: Ensure your code is pushed to a GitHub repository
-2. **Connect to Vercel**:
-   - Go to [vercel.com](https://vercel.com) and sign in
-   - Click "New Project"
-   - Import your GitHub repository
-3. **Configure build settings**:
-   - **Framework Preset**: Astro
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `dist`
-   - **Install Command**: `npm install`
-4. **Deploy**: Click "Deploy" - Vercel will automatically build and deploy your site
+### Method 1: GitHub Integration (Recommended)
 
-#### Method 2: Vercel CLI
+1. **🔗 Connect Repository**
+   - Visit [vercel.com](https://vercel.com) and sign in
+   - Click "New Project" → Import from GitHub
+   - Select your repository
+
+2. **⚙️ Configure Build**
+   ```
+   Framework Preset: Astro
+   Build Command: npm run build
+   Output Directory: dist
+   Install Command: npm install
+   ```
+
+3. **🚀 Deploy**
+   - Click "Deploy"
+   - Vercel handles the rest automatically
+
+### Method 2: Vercel CLI
 
 ```bash
-# Install Vercel CLI globally
+# Install and setup
 npm install -g vercel
-
-# Login to Vercel
 vercel login
 
-# Deploy from project directory
+# Deploy
 vercel
-
-# Follow the prompts:
-# - Set up and deploy? Yes
-# - Which scope? (select your account)
-# - Link to existing project? No
-# - Project name? (accept default or customize)
-# - Directory? ./
-# - Override settings? No
+# Follow the interactive prompts
 ```
 
-#### Vercel Configuration File (Optional)
+### Optional: Custom Configuration
 
-Create [`vercel.json`](vercel.json) in your project root for custom configuration:
+Create [`vercel.json`](vercel.json) for advanced settings:
 
 ```json
 {
@@ -212,16 +251,13 @@ Create [`vercel.json`](vercel.json) in your project root for custom configuratio
 }
 ```
 
-### Deploying to GitHub Pages
+---
 
-#### Prerequisites
-- GitHub repository with your code
-- GitHub Actions enabled for your repository
+## 📄 GitHub Pages Deployment
 
-#### Setup Steps
+### 1. Create Workflow File
 
-1. **Create GitHub Actions workflow**:
-   Create [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
+Create [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
 
 ```yaml
 name: Deploy to GitHub Pages
@@ -276,123 +312,177 @@ jobs:
         uses: actions/deploy-pages@v4
 ```
 
-2. **Configure GitHub Pages**:
-   - Go to your repository settings
-   - Navigate to "Pages" section
-   - Set source to "GitHub Actions"
-   - Save the configuration
+### 2. Configure GitHub Pages
 
-3. **Deploy**:
-   - Push changes to the `main` branch
-   - GitHub Actions will automatically build and deploy your site
-   - Your site will be available at `https://yourusername.github.io/repository-name`
+1. Go to repository **Settings** → **Pages**
+2. Set source to **"GitHub Actions"**
+3. Save configuration
 
-#### Custom Domain (Optional)
+### 3. Deploy
 
-To use a custom domain with GitHub Pages:
+Push to `main` branch → GitHub Actions builds and deploys automatically
 
-1. **Add CNAME file**: Create [`CNAME`](CNAME) in your [`public/`](public/) directory:
+**Your site:** `https://yourusername.github.io/repository-name`
+
+---
+
+## 🔧 Configuration
+
+### Platform Customization
+
+Edit [`config.json`](config.json) to adapt for different food delivery platforms:
+
+```json
+{
+  "platform_name": "Pyszne.pl",
+  "discount_service_name": "Pyszne Pay",
+  "discount_amount": 25.00,
+  "currency": "PLN"
+}
 ```
-yourdomain.com
-```
 
-2. **Configure DNS**: Point your domain's DNS to GitHub Pages:
-   - For apex domain: A records to `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
-   - For subdomain: CNAME record to `yourusername.github.io`
+### Static Site Generation
 
-### Deployment Verification
+The project uses [`output: 'static'`](astro.config.mjs:7) in [`astro.config.mjs`](astro.config.mjs) for optimal compatibility:
 
-After deployment, verify your application works correctly:
+- ✅ **Static generation**: All pages pre-built at build time
+- ✅ **Client-side routing**: Dynamic processing in browser
+- ✅ **Platform compatibility**: Works on any static hosting
+- ✅ **Performance**: Fast loading with CDN support
 
-#### Basic Functionality Tests
-1. **Homepage**: Visit your deployed URL and confirm the main page loads
-2. **Navigation**: Test navigation between Individual and Group calculators
-3. **Calculator functions**:
-   - Add products and verify calculations
-   - Test Pyszne Pay discount functionality
-   - Verify delivery and service fee calculations
+---
 
-#### Dynamic Route Tests
-1. **Individual calculator sharing**:
-   - Create a calculation with products
-   - Use the share functionality to generate a URL
-   - Visit the shared URL and verify data loads correctly
-   - Example URL format: `https://yoursite.com/individual/compressed-data-string`
+## 🧪 Testing & Validation
 
-2. **Group calculator sharing**:
-   - Create a group calculation with multiple people
-   - Generate and test share URLs
-   - Example URL format: `https://yoursite.com/group/compressed-data-string`
+### Manual Testing Scenarios
 
-#### URL Parameter Processing Tests
-1. **Direct URL access**: Test accessing dynamic routes directly via URL
-2. **Browser refresh**: Refresh pages with URL parameters and verify data persists
-3. **Back/forward navigation**: Test browser navigation with shared URLs
+**Individual Calculator:**
+1. Add multiple products with various prices
+2. Toggle Pyszne Pay discount on/off
+3. Adjust number of people and verify cost changes
+4. Test share URL generation and loading
 
-### Troubleshooting Common Issues
+**Group Calculator:**
+1. Add 3+ people with different product combinations
+2. Mix Pyszne Pay status across participants
+3. Verify individual costs sum to total correctly
+4. Test removing people and products
 
-#### Build Failures
+**URL Sharing:**
+1. Create complex calculations
+2. Generate share URLs
+3. Open URLs in new browser/incognito
+4. Verify data loads correctly
 
-**Error: "Cannot resolve module"**
+### Automated Validation
+
+The calculator includes built-in validation:
+- ✅ Non-negative price enforcement
+- ✅ Required field validation
+- ✅ Numeric input sanitization
+- ✅ URL parameter validation
+
+---
+
+## 🐛 Troubleshooting
+
+### Common Build Issues
+
+**❌ "Cannot resolve module"**
 ```bash
-# Clear node_modules and reinstall
 rm -rf node_modules package-lock.json
 npm install
 npm run build
 ```
 
-**Error: "Output directory not found"**
+**❌ "Output directory not found"**
 - Verify [`astro.config.mjs`](astro.config.mjs) has [`output: 'static'`](astro.config.mjs:7)
-- Check that build command is `npm run build`
-- Ensure output directory is set to `dist`
+- Ensure build command is `npm run build`
+- Check output directory is set to `dist`
 
-#### 404 Errors on Deployed Site
+### Deployment Issues
 
-**Dynamic routes return 404**:
-- Verify [`getStaticPaths()`](src/pages/individual/[data].astro:13) functions are present in dynamic route files
-- Check that components use [`client:load`](src/pages/individual/[data].astro:29) directive for client-side processing
-- Ensure URL parameter processing happens client-side, not server-side
+**❌ 404 errors on dynamic routes**
+- Verify [`getStaticPaths()`](src/pages/individual/[data].astro:13) functions exist
+- Check components use [`client:load`](src/pages/individual/[data].astro:29) directive
+- Ensure URL processing happens client-side
 
-**Assets not loading**:
-- Check that all assets are in the [`public/`](public/) directory
-- Verify asset paths are relative, not absolute
-- For GitHub Pages with custom paths, ensure base URL is configured correctly
+**❌ Assets not loading**
+- Place assets in [`public/`](public/) directory
+- Use relative paths, not absolute
+- For GitHub Pages, configure base URL if needed
 
-#### Vercel-Specific Issues
+### Platform-Specific Issues
 
-**Build timeout**:
-- Optimize dependencies and build process
-- Consider upgrading Vercel plan for longer build times
+**Vercel:**
+- Build timeout → Optimize dependencies
+- Function limits → Ensure static output
 
-**Function size limits**:
-- Ensure you're using static output, not serverless functions
-- Verify [`astro.config.mjs`](astro.config.mjs) configuration is correct
+**GitHub Pages:**
+- Workflow fails → Check Actions permissions
+- Site not updating → Verify correct branch, clear cache
 
-#### GitHub Pages-Specific Issues
+---
 
-**Workflow fails**:
-- Check that GitHub Actions are enabled for your repository
-- Verify workflow file syntax and indentation
-- Ensure repository has proper permissions set
+## ⚡ Performance Features
 
-**Site not updating**:
-- Check GitHub Actions tab for build status
-- Verify changes are pushed to the correct branch (usually `main`)
-- Clear browser cache and try accessing site in incognito mode
+### Optimization Highlights
 
-### Performance Optimization
+- **🗜️ URL Compression**: Up to 70% size reduction for share links
+- **💾 Smart Caching**: Local storage with daily expiration
+- **📱 Responsive Design**: Optimized for all screen sizes
+- **🚀 Static Generation**: Pre-built pages for instant loading
+- **🌐 CDN Ready**: Compatible with global content delivery networks
 
-For better deployment performance:
+### Performance Tips
 
-1. **Optimize images**: Compress images in [`public/`](public/) directory
-2. **Minimize dependencies**: Remove unused packages from [`package.json`](package.json)
-3. **Enable compression**: Most hosting platforms automatically compress static files
-4. **Use CDN**: Both Vercel and GitHub Pages provide global CDN by default
+1. **Optimize images**: Compress files in [`public/`](public/)
+2. **Minimize dependencies**: Remove unused packages
+3. **Enable compression**: Automatic on most platforms
+4. **Use CDN**: Built-in with Vercel and GitHub Pages
 
-### Building for Production
+---
+
+## 🤝 Contributing
+
+We welcome contributions! Here's how to get started:
+
+1. **Fork** the repository
+2. **Create** a feature branch: `git checkout -b feature/amazing-feature`
+3. **Commit** changes: `git commit -m 'Add amazing feature'`
+4. **Push** to branch: `git push origin feature/amazing-feature`
+5. **Open** a Pull Request
+
+### Development Setup
 
 ```bash
-npm run build
+git clone https://github.com/yourusername/pyszne-calculator.git
+cd pyszne-calculator
+npm install
+npm run dev
 ```
 
-The built files will be in the `dist/` directory, ready for deployment to any static hosting platform.
+---
+
+## 📄 License
+
+This project is open source and available under the [MIT License](LICENSE).
+
+---
+
+## 🙏 Acknowledgments
+
+- **[Astro](https://astro.build/)** - For the amazing static site generation
+- **[shadcn/ui](https://ui.shadcn.com/)** - For beautiful, accessible components
+- **[Tailwind CSS](https://tailwindcss.com/)** - For utility-first styling
+- **[Radix UI](https://www.radix-ui.com/)** - For accessible primitives
+
+---
+
+<div align="center">
+
+**Made with ❤️ for fair food delivery cost splitting**
+
+[🌟 Star this repo](https://github.com/Guliveer/pyszne-calculator) • [🐛 Report Bug](https://github.com/Guliveer/pyszne-calculator/issues) • [💡 Request Feature](https://github.com/Guliveer/pyszne-calculator/issues)
+
+</div>
