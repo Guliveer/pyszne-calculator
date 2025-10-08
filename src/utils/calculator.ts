@@ -10,12 +10,12 @@ export interface Person {
   id: number;
   name: string;
   products: Product[];
-  hasPysznePay: boolean;
+  hasOrderDiscount: boolean;
 }
 
 export interface IndividualCalculatorInput {
   products: Product[];
-  hasPysznePay: boolean;
+  hasOrderDiscount: boolean;
   deliveryFee: number;
   serviceFee: number;
   totalPeople: number;
@@ -31,19 +31,19 @@ export interface IndividualCostBreakdown {
   personId: number;
   personName: string;
   productsSum: number;
-  pysznePayDiscount: number;
+  orderDiscountAmount: number;
   productsCostAfterDiscount: number;
   individualCost: number;
 }
 
 export interface GroupCalculatorSummary {
   allProductsSum: number;
-  totalPysznePayDiscount: number;
+  totalOrderDiscountAmount: number;
   totalIndividualCosts: number;
   totalAdditionalFees: number;
   totalCost: number;
   peopleCount: number;
-  peopleWithPysznePay: number;
+  peopleWithOrderDiscount: number;
 }
 
 export interface GroupCalculatorResult {
@@ -51,15 +51,15 @@ export interface GroupCalculatorResult {
   summary: GroupCalculatorSummary;
 }
 
-// Individual cost formula: max(0, persons_products_price - optional_pyszne_pay_discount) + (delivery_fee + service_fee) / amount_of_people
+// Individual cost formula: max(0, persons_products_price - optional_order_discount) + (delivery_fee + service_fee) / amount_of_people
 export function calculateIndividualCost(input: IndividualCalculatorInput): number {
-  const { products, hasPysznePay, deliveryFee, serviceFee, totalPeople } = input;
-  
+  const { products, hasOrderDiscount, deliveryFee, serviceFee, totalPeople } = input;
+
   const productsSum = products.reduce((sum, product) => sum + Math.max(0, product.price), 0);
-  const pysznePayDiscount = hasPysznePay ? getDiscountAmount() : 0;
-  const productsCostAfterDiscount = Math.max(0, productsSum - pysznePayDiscount);
+  const orderDiscountAmount = hasOrderDiscount ? getDiscountAmount() : 0;
+  const productsCostAfterDiscount = Math.max(0, productsSum - orderDiscountAmount);
   const sharedFees = (deliveryFee + serviceFee) / Math.max(1, totalPeople);
-  
+
   return productsCostAfterDiscount + sharedFees;
 }
 
@@ -69,14 +69,14 @@ export function calculateGroupCosts(input: GroupCalculatorInput): GroupCalculato
   
   const individualCosts = people.map(person => {
     const productsSum = person.products.reduce((sum, product) => sum + Math.max(0, product.price), 0);
-    const pysznePayDiscount = person.hasPysznePay ? getDiscountAmount() : 0;
-    const productsCostAfterDiscount = Math.max(0, productsSum - pysznePayDiscount);
+    const orderDiscountAmount = person.hasOrderDiscount ? getDiscountAmount() : 0;
+    const productsCostAfterDiscount = Math.max(0, productsSum - orderDiscountAmount);
     
     return {
       personId: person.id,
       personName: person.name,
       productsSum,
-      pysznePayDiscount,
+      orderDiscountAmount,
       productsCostAfterDiscount,
       individualCost: productsCostAfterDiscount
     };
@@ -91,19 +91,19 @@ export function calculateGroupCosts(input: GroupCalculatorInput): GroupCalculato
   const allProductsSum = people.reduce((sum, person) =>
     sum + person.products.reduce((pSum, product) => pSum + Math.max(0, product.price), 0), 0
   );
-  const peopleWithPysznePay = people.filter(person => person.hasPysznePay).length;
-  const totalPysznePayDiscount = peopleWithPysznePay * getDiscountAmount();
+  const peopleWithOrderDiscount = people.filter(person => person.hasOrderDiscount).length;
+  const totalOrderDiscountAmount = peopleWithOrderDiscount * getDiscountAmount();
 
   return {
     individualCosts,
     summary: {
       allProductsSum,
-      totalPysznePayDiscount,
+      totalOrderDiscountAmount,
       totalIndividualCosts,
       totalAdditionalFees,
       totalCost,
       peopleCount: people.length,
-      peopleWithPysznePay
+      peopleWithOrderDiscount
     }
   };
 }
@@ -127,7 +127,7 @@ export function testIndividualCalculator() {
           { id: 1, name: "Pizza", price: 25.50 },
           { id: 2, name: "Drink", price: 8.00 }
         ],
-        hasPysznePay: false,
+        hasOrderDiscount: false,
         deliveryFee: 5.00,
         serviceFee: 2.50,
         totalPeople: 2
@@ -140,7 +140,7 @@ export function testIndividualCalculator() {
         products: [
           { id: 1, name: "Burger", price: 30.00 }
         ],
-        hasPysznePay: true,
+        hasOrderDiscount: true,
         deliveryFee: 4.00,
         serviceFee: 3.00,
         totalPeople: 1
@@ -153,7 +153,7 @@ export function testIndividualCalculator() {
         products: [
           { id: 1, name: "Small item", price: 10.00 }
         ],
-        hasPysznePay: true,
+        hasOrderDiscount: true,
         deliveryFee: 6.00,
         serviceFee: 4.00,
         totalPeople: 1
@@ -166,7 +166,7 @@ export function testIndividualCalculator() {
         products: [
           { id: 1, name: "Medium item", price: 26.00 }
         ],
-        hasPysznePay: true,
+        hasOrderDiscount: true,
         deliveryFee: 6.00,
         serviceFee: 4.00,
         totalPeople: 1
@@ -196,7 +196,7 @@ export function testGroupCalculator() {
         products: [
           { id: 1, name: "Pizza", price: 25.00 }
         ],
-        hasPysznePay: true
+        hasOrderDiscount: true
       },
       {
         id: 2,
@@ -204,7 +204,7 @@ export function testGroupCalculator() {
         products: [
           { id: 2, name: "Burger", price: 20.00 }
         ],
-        hasPysznePay: false
+        hasOrderDiscount: false
       }
     ],
     deliveryFee: 6.00,
@@ -216,7 +216,7 @@ export function testGroupCalculator() {
   console.log("Testing Group Calculator...");
   console.log("Individual costs:");
   result.individualCosts.forEach(cost => {
-    console.log(`  ${cost.personName}: ${cost.individualCost.toFixed(2)} ${getCurrency()} (products: ${cost.productsSum.toFixed(2)}, discount: ${cost.pysznePayDiscount.toFixed(2)})`);
+    console.log(`  ${cost.personName}: ${cost.individualCost.toFixed(2)} ${getCurrency()} (products: ${cost.productsSum.toFixed(2)}, discount: ${cost.orderDiscountAmount.toFixed(2)})`);
   });
   console.log(`Total cost: ${result.summary.totalCost.toFixed(2)} ${getCurrency()}`);
   console.log(`Expected total: ${(Math.max(0, 25.00 - getDiscountAmount()) + Math.max(0, 20.00 - 0) + 6.00 + 4.00).toFixed(2)} ${getCurrency()}`);

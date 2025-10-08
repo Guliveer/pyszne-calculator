@@ -23,7 +23,7 @@ export function decodeDataFromUrl(url?: string): SharedUrlData | null {
     const urlObj = new URL(url || window.location.href);
     
     // Check for ultra-compressed format only
-    const ultraCompressedParam = urlObj.searchParams.get('u');
+    const ultraCompressedParam = urlObj.searchParams.get('order');
     if (ultraCompressedParam) {
       try {
         const decompressed = smartDecompressData(ultraCompressedParam);
@@ -43,12 +43,12 @@ export function decodeDataFromUrl(url?: string): SharedUrlData | null {
 }
 
 /**
- * Generate shareable URL for individual calculator data using route-based format
+ * Generate shareable URL for individual calculator data using query-based format
  */
 export function generateIndividualShareUrl(data: ShareableIndividualData): string {
   try {
     const ultraCompressedData = compressDataUltraShort(data, 'individual');
-    return `${window.location.origin}/individual/${ultraCompressedData}`;
+    return `${window.location.origin}/individual/?order=${ultraCompressedData}`;
   } catch (error) {
     console.error('Failed to generate individual share URL:', error);
     throw new Error('Failed to create shareable URL');
@@ -56,12 +56,12 @@ export function generateIndividualShareUrl(data: ShareableIndividualData): strin
 }
 
 /**
- * Generate shareable URL for group calculator data using route-based format
+ * Generate shareable URL for group calculator data using query-based format
  */
 export function generateGroupShareUrl(data: ShareableGroupData): string {
   try {
     const ultraCompressedData = compressDataUltraShort(data, 'group');
-    return `${window.location.origin}/group/${ultraCompressedData}`;
+    return `${window.location.origin}/group/?order=${ultraCompressedData}`;
   } catch (error) {
     console.error('Failed to generate group share URL:', error);
     throw new Error('Failed to create shareable URL');
@@ -102,7 +102,7 @@ export async function copyToClipboard(text: string): Promise<boolean> {
  */
 export function hasSharedDataInUrl(): boolean {
   const urlParams = new URLSearchParams(window.location.search);
-  return urlParams.has('u');
+  return urlParams.has('order');
 }
 
 /**
@@ -111,7 +111,7 @@ export function hasSharedDataInUrl(): boolean {
 export function clearSharedDataFromUrl(): void {
   try {
     const url = new URL(window.location.href);
-    url.searchParams.delete('u');
+    url.searchParams.delete('order');
     window.history.replaceState({}, '', url.toString());
   } catch (error) {
     console.error('Failed to clear shared data from URL:', error);
@@ -130,7 +130,7 @@ export function sanitizeSharedData(data: ShareableData, type: ShareableDataType)
         name: String(product.name || '').slice(0, 100), // Limit name length
         price: Math.max(0, Math.min(10000, Number(product.price) || 0)) // Reasonable price limits
       })),
-      hasPysznePay: Boolean(individualData.hasPysznePay),
+      hasOrderDiscount: Boolean(individualData.hasOrderDiscount),
       deliveryFee: Math.max(0, Math.min(1000, Number(individualData.deliveryFee) || 0)),
       serviceFee: Math.max(0, Math.min(1000, Number(individualData.serviceFee) || 0)),
       totalPeople: Math.max(1, Math.min(100, Math.floor(Number(individualData.totalPeople) || 1)))
@@ -146,7 +146,7 @@ export function sanitizeSharedData(data: ShareableData, type: ShareableDataType)
           name: String(product.name || '').slice(0, 100),
           price: Math.max(0, Math.min(10000, Number(product.price) || 0))
         })),
-        hasPysznePay: Boolean(person.hasPysznePay)
+        hasOrderDiscount: Boolean(person.hasOrderDiscount)
       })),
       deliveryFee: Math.max(0, Math.min(1000, Number(groupData.deliveryFee) || 0)),
       serviceFee: Math.max(0, Math.min(1000, Number(groupData.serviceFee) || 0))

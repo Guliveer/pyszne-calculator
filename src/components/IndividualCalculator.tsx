@@ -9,7 +9,7 @@ import type { Product } from '@/utils/calculator';
 import { calculateIndividualCost, validateProductPrice, validatePositiveNumber } from '@/utils/calculator';
 import { handleNumberKeyDown, parsePositiveNumber, parsePositiveInteger } from '@/utils/inputHandling';
 import { saveIndividualCalculatorData, loadIndividualCalculatorData } from '@/utils/storage';
-import { generateIndividualShareUrl, copyToClipboard } from '@/utils/urlSharing';
+import { generateIndividualShareUrl, copyToClipboard, decodeDataFromUrl } from '@/utils/urlSharing';
 import type { ShareableIndividualData } from '@/utils/urlSharing';
 import { CurrencyInput } from '@/components/CurrencyInput';
 import { getDiscountAmount, getCurrency, getDiscountServiceDisplayText } from '@/utils/config';
@@ -22,7 +22,7 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
   const [products, setProducts] = useState<Product[]>([
     { id: 1, name: '', price: 0 }
   ]);
-  const [hasPysznePay, setHasPysznePay] = useState(false);
+  const [hasOrderDiscount, setHasOrderDiscount] = useState(false);
   const [deliveryFee, setDeliveryFee] = useState(0);
   const [serviceFee, setServiceFee] = useState(0);
   const [totalPeople, setTotalPeople] = useState(1);
@@ -35,25 +35,37 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
 
   // Load shared data or saved data on component mount
   useEffect(() => {
+    // First check for shared data from props (legacy support)
     if (sharedData) {
-      // Load shared data (takes precedence over localStorage)
       setProducts(sharedData.products);
-      setHasPysznePay(sharedData.hasPysznePay);
+      setHasOrderDiscount(sharedData.hasOrderDiscount);
       setDeliveryFee(sharedData.deliveryFee);
       setServiceFee(sharedData.serviceFee);
       setTotalPeople(sharedData.totalPeople);
       setIsSharedData(true);
     } else {
-      // Load saved data from localStorage
-      const savedData = loadIndividualCalculatorData();
-      if (savedData) {
-        setProducts(savedData.products);
-        setHasPysznePay(savedData.hasPysznePay);
-        setDeliveryFee(savedData.deliveryFee);
-        setServiceFee(savedData.serviceFee);
-        setTotalPeople(savedData.totalPeople);
+      // Check for shared data in URL query parameters
+      const urlSharedData = decodeDataFromUrl();
+      if (urlSharedData && urlSharedData.type === 'individual') {
+        const individualData = urlSharedData.data as ShareableIndividualData;
+        setProducts(individualData.products);
+        setHasOrderDiscount(individualData.hasOrderDiscount);
+        setDeliveryFee(individualData.deliveryFee);
+        setServiceFee(individualData.serviceFee);
+        setTotalPeople(individualData.totalPeople);
+        setIsSharedData(true);
+      } else {
+        // Load saved data from localStorage
+        const savedData = loadIndividualCalculatorData();
+        if (savedData) {
+          setProducts(savedData.products);
+          setHasOrderDiscount(savedData.hasOrderDiscount);
+          setDeliveryFee(savedData.deliveryFee);
+          setServiceFee(savedData.serviceFee);
+          setTotalPeople(savedData.totalPeople);
+        }
+        setIsSharedData(false);
       }
-      setIsSharedData(false);
     }
     setIsInitialized(true);
   }, [sharedData]);
@@ -64,7 +76,7 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
 
     // Check if there's any meaningful data to save
     const hasNonDefaultData = products.some(p => p.name.trim() !== '' || p.price > 0) ||
-                             hasPysznePay ||
+                             hasOrderDiscount ||
                              deliveryFee > 0 ||
                              serviceFee > 0 ||
                              totalPeople > 1;
@@ -72,25 +84,25 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
     if (hasNonDefaultData) {
       saveIndividualCalculatorData({
         products,
-        hasPysznePay,
+        hasOrderDiscount,
         deliveryFee,
         serviceFee,
         totalPeople
       });
     }
-  }, [products, hasPysznePay, deliveryFee, serviceFee, totalPeople, isInitialized, isSharedData]);
+  }, [products, hasOrderDiscount, deliveryFee, serviceFee, totalPeople, isInitialized, isSharedData]);
 
   // Calculate individual cost
   useEffect(() => {
     const cost = calculateIndividualCost({
       products,
-      hasPysznePay,
+      hasOrderDiscount,
       deliveryFee,
       serviceFee,
       totalPeople
     });
     setIndividualCost(cost);
-  }, [products, hasPysznePay, deliveryFee, serviceFee, totalPeople]);
+  }, [products, hasOrderDiscount, deliveryFee, serviceFee, totalPeople]);
 
   const addProduct = () => {
     const newId = Math.max(...products.map(p => p.id), 0) + 1;
@@ -111,7 +123,7 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
 
   const resetCalculator = () => {
     setProducts([{ id: 1, name: '', price: 0 }]);
-    setHasPysznePay(false);
+    setHasOrderDiscount(false);
     setDeliveryFee(0);
     setServiceFee(0);
     setTotalPeople(1);
@@ -122,7 +134,7 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
     try {
       const shareData: ShareableIndividualData = {
         products,
-        hasPysznePay,
+        hasOrderDiscount,
         deliveryFee,
         serviceFee,
         totalPeople
@@ -146,8 +158,8 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
   };
 
   const productsSum = products.reduce((sum, p) => sum + (p.price || 0), 0);
-  const pysznePayDiscount = hasPysznePay ? getDiscountAmount() : 0;
-  const productsCostAfterDiscount = Math.max(0, productsSum - pysznePayDiscount);
+  const orderDiscountAmount = hasOrderDiscount ? getDiscountAmount() : 0;
+  const productsCostAfterDiscount = Math.max(0, productsSum - orderDiscountAmount);
   const sharedFees = (deliveryFee + serviceFee) / Math.max(1, totalPeople);
 
   return (
@@ -160,7 +172,7 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
           </p>
         </div>
         <div className="flex gap-2">
-          <Button onClick={handleShare} variant="outline" size="sm">
+          <Button onClick={handleShare} variant="secondary" size="sm">
             {shareButtonText === 'Copied!' ? (
               <>
                 <Check className="h-4 w-4 mr-2" />
@@ -178,7 +190,7 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
               </>
             )}
           </Button>
-          <Button onClick={resetCalculator} variant="outline" size="sm">
+          <Button onClick={resetCalculator} variant="secondary" size="sm">
             <RotateCcw className="h-4 w-4 mr-2" />
             Reset
           </Button>
@@ -194,9 +206,9 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
                 <ShoppingCart className="h-5 w-5 mr-2" />
                 Your Products
               </span>
-              <Button onClick={addProduct} size="sm" variant="outline">
+              <Button onClick={addProduct} size="sm" variant="default">
                 <Plus className="h-4 w-4 mr-1" />
-                Add
+                Add Product
               </Button>
             </CardTitle>
             <CardDescription>
@@ -207,7 +219,7 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
             {products.map((product, index) => (
               <div key={product.id} className="flex gap-2 items-end">
                 <div className="flex-1">
-                  <Label htmlFor={`product-name-${product.id}`} className="flex items-center">
+                  <Label htmlFor={`product-name-${product.id}`} className="flex items-center mb-2">
                     <ShoppingCart className="h-4 w-4 mr-1" />
                     Product {index + 1}
                   </Label>
@@ -219,7 +231,7 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
                   />
                 </div>
                 <div className="w-32">
-                  <Label htmlFor={`product-price-${product.id}`} className="flex items-center">
+                  <Label htmlFor={`product-price-${product.id}`} className="flex items-center mb-2">
                     <DollarSign className="h-4 w-4 mr-1" />
                     Price ({getCurrency()})
                   </Label>
@@ -235,8 +247,8 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
                   <Button
                     onClick={() => removeProduct(product.id)}
                     size="sm"
-                    variant="outline"
-                    className="text-red-600 hover:text-red-700"
+                    variant="ghost"
+                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -270,8 +282,8 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
             <div className="flex items-center space-x-2">
               <Checkbox
                 id="pyszne-pay"
-                checked={hasPysznePay}
-                onCheckedChange={(checked) => setHasPysznePay(checked as boolean)}
+                checked={hasOrderDiscount}
+                onCheckedChange={(checked) => setHasOrderDiscount(checked as boolean)}
               />
               <Label htmlFor="pyszne-pay" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center">
                 <CreditCard className="h-4 w-4 mr-1" />
@@ -281,7 +293,7 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
 
             {/* Delivery Fee */}
             <div>
-              <Label htmlFor="delivery-fee" className="flex items-center">
+              <Label htmlFor="delivery-fee" className="flex items-center mb-2">
                 <Truck className="h-4 w-4 mr-1" />
                 Delivery Fee ({getCurrency()})
               </Label>
@@ -296,7 +308,7 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
 
             {/* Service Fee */}
             <div>
-              <Label htmlFor="service-fee" className="flex items-center">
+              <Label htmlFor="service-fee" className="flex items-center mb-2">
                 <Settings className="h-4 w-4 mr-1" />
                 Service Fee ({getCurrency()})
               </Label>
@@ -311,7 +323,7 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
 
             {/* Total People */}
             <div>
-              <Label htmlFor="total-people" className="flex items-center">
+              <Label htmlFor="total-people" className="flex items-center mb-2">
                 <User className="h-4 w-4 mr-1" />
                 Total People in Order
               </Label>
@@ -344,13 +356,13 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="bg-card border-2 border-orange-200 p-6 rounded-lg shadow-sm">
+          <div className="bg-card border-2 border-orange-300 p-6 rounded-lg shadow-sm">
             <div className="text-center">
               <div className="text-3xl font-bold text-orange-600 mb-2">
                 {individualCost.toFixed(2)} {getCurrency()}
               </div>
               <div className="text-lg text-muted-foreground">
-                your total cost
+                Your total cost
               </div>
             </div>
 
@@ -360,10 +372,10 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
                 <div>Your products:</div>
                 <div className="text-right font-medium">{productsSum.toFixed(2)} {getCurrency()}</div>
                 
-                {hasPysznePay && (
+                {hasOrderDiscount && (
                   <>
                     <div>{getDiscountServiceDisplayText().split(' ')[0]} {getDiscountServiceDisplayText().split(' ')[1]} discount:</div>
-                    <div className="text-right text-green-600 font-medium">-{pysznePayDiscount.toFixed(2)} {getCurrency()}</div>
+                    <div className="text-right text-green-600 font-medium">-{orderDiscountAmount.toFixed(2)} {getCurrency()}</div>
                     <div>Products after discount:</div>
                     <div className="text-right font-medium">{productsCostAfterDiscount.toFixed(2)} {getCurrency()}</div>
                   </>
