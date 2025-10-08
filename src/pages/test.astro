@@ -1,0 +1,196 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Test Calculator Logic">
+  <div class="min-h-screen bg-gray-50 p-8">
+    <div class="max-w-4xl mx-auto">
+      <h1 class="text-3xl font-bold mb-6">Calculator Test Results</h1>
+      <div id="test-results" class="bg-white p-6 rounded-lg shadow"></div>
+    </div>
+  </div>
+
+  <script>
+    // Individual cost formula: max(0, persons_products_price - optional_pyszne_pay_discount) + (delivery_fee + service_fee) / amount_of_people
+    function calculateIndividualCost(input) {
+      const { products, hasPysznePay, deliveryFee, serviceFee, totalPeople } = input;
+      
+      const productsSum = products.reduce((sum, product) => sum + Math.max(0, product.price), 0);
+      const pysznePayDiscount = hasPysznePay ? 25 : 0;
+      const productsCostAfterDiscount = Math.max(0, productsSum - pysznePayDiscount);
+      const sharedFees = (deliveryFee + serviceFee) / Math.max(1, totalPeople);
+      
+      return productsCostAfterDiscount + sharedFees;
+    }
+
+    // Group calculations
+    function calculateGroupCosts(input) {
+      const { people, deliveryFee, serviceFee } = input;
+      
+      const individualCosts = people.map(person => {
+        const productsSum = person.products.reduce((sum, product) => sum + Math.max(0, product.price), 0);
+        const pysznePayDiscount = person.hasPysznePay ? 25 : 0;
+        const productsCostAfterDiscount = Math.max(0, productsSum - pysznePayDiscount);
+        const sharedFees = (deliveryFee + serviceFee) / Math.max(1, people.length);
+        
+        return {
+          personName: person.name,
+          productsSum,
+          pysznePayDiscount,
+          productsCostAfterDiscount,
+          sharedFees,
+          totalCost: productsCostAfterDiscount + sharedFees
+        };
+      });
+
+      // Total cost formula: max(0, all_products_prices - optional_pyszne_pay_discount * amount_of_people_with_activated_pyszne_pay) + (delivery_fee + service_fee)
+      const allProductsSum = people.reduce((sum, person) =>
+        sum + person.products.reduce((pSum, product) => pSum + Math.max(0, product.price), 0), 0
+      );
+      
+      const peopleWithPysznePay = people.filter(person => person.hasPysznePay).length;
+      const totalPysznePayDiscount = peopleWithPysznePay * 25;
+      const allProductsCostAfterDiscount = Math.max(0, allProductsSum - totalPysznePayDiscount);
+      const totalAdditionalFees = deliveryFee + serviceFee;
+      
+      const totalCost = allProductsCostAfterDiscount + totalAdditionalFees;
+
+      return {
+        individualCosts,
+        summary: {
+          allProductsSum,
+          totalPysznePayDiscount,
+          totalAdditionalFees,
+          totalCost,
+          peopleCount: people.length,
+          peopleWithPysznePay
+        }
+      };
+    }
+
+    const individualTestCases = [
+      {
+        name: "Individual: Basic calculation without Pyszne Pay",
+        input: {
+          products: [
+            { price: 25.50 },
+            { price: 8.00 }
+          ],
+          hasPysznePay: false,
+          deliveryFee: 5.00,
+          serviceFee: 2.50,
+          totalPeople: 2
+        },
+        expected: 37.25 // max(0, 25.50 + 8.00 - 0) + (5.00 + 2.50)/2 = 33.50 + 3.75 = 37.25
+      },
+      {
+        name: "Individual: With Pyszne Pay discount",
+        input: {
+          products: [
+            { price: 30.00 }
+          ],
+          hasPysznePay: true,
+          deliveryFee: 4.00,
+          serviceFee: 3.00,
+          totalPeople: 1
+        },
+        expected: 12.00 // max(0, 30.00 - 25.00) + (4.00 + 3.00)/1 = 5.00 + 7.00 = 12.00
+      },
+      {
+        name: "Individual: Pyszne Pay discount larger than products",
+        input: {
+          products: [{ price: 10.00 }],
+          hasPysznePay: true,
+          deliveryFee: 6.00,
+          serviceFee: 4.00,
+          totalPeople: 1
+        },
+        expected: 10.00 // max(0, 10.00 - 25.00) + (6.00 + 4.00)/1 = 0.00 + 10.00 = 10.00
+      },
+      {
+        name: "Individual: Pyszne Pay discount exactly matches products",
+        input: {
+          products: [{ price: 26.00 }],
+          hasPysznePay: true,
+          deliveryFee: 6.00,
+          serviceFee: 4.00,
+          totalPeople: 1
+        },
+        expected: 11.00 // max(0, 26.00 - 25.00) + (6.00 + 4.00)/1 = 1.00 + 10.00 = 11.00
+      }
+    ];
+
+    const groupTestCase = {
+      name: "Group: Two people with different Pyszne Pay status",
+      input: {
+        people: [
+          {
+            name: "Alice",
+            products: [{ price: 25.00 }],
+            hasPysznePay: true
+          },
+          {
+            name: "Bob",
+            products: [{ price: 20.00 }],
+            hasPysznePay: false
+          }
+        ],
+        deliveryFee: 6.00,
+        serviceFee: 4.00
+      },
+      expectedTotal: 30.00, // max(0, 25.00 + 20.00 - 25.00) + (6.00 + 4.00) = 20.00 + 10.00 = 30.00
+      expectedAlice: 5.00,   // max(0, 25.00 - 25.00) + (6.00 + 4.00)/2 = 0.00 + 5.00 = 5.00
+      expectedBob: 25.00     // max(0, 20.00 - 0) + (6.00 + 4.00)/2 = 20.00 + 5.00 = 25.00
+    };
+
+    let resultsHTML = '<h2 class="text-xl font-semibold mb-4">Test Results:</h2>';
+    
+    // Test individual calculator
+    resultsHTML += '<h3 class="text-lg font-medium mb-2">Individual Calculator Tests:</h3>';
+    individualTestCases.forEach((testCase, index) => {
+      const result = calculateIndividualCost(testCase.input);
+      const passed = Math.abs(result - testCase.expected) < 0.01;
+      
+      resultsHTML += `
+        <div class="mb-4 p-4 border rounded ${passed ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}">
+          <h4 class="font-medium">${testCase.name}</h4>
+          <p>Expected: ${testCase.expected.toFixed(2)} PLN</p>
+          <p>Got: ${result.toFixed(2)} PLN</p>
+          <p class="font-semibold ${passed ? 'text-green-600' : 'text-red-600'}">
+            ${passed ? '✅ PASSED' : '❌ FAILED'}
+          </p>
+        </div>
+      `;
+    });
+
+    // Test group calculator
+    resultsHTML += '<h3 class="text-lg font-medium mb-2 mt-6">Group Calculator Test:</h3>';
+    const groupResult = calculateGroupCosts(groupTestCase.input);
+    const totalPassed = Math.abs(groupResult.summary.totalCost - groupTestCase.expectedTotal) < 0.01;
+    const alicePassed = Math.abs(groupResult.individualCosts[0].totalCost - groupTestCase.expectedAlice) < 0.01;
+    const bobPassed = Math.abs(groupResult.individualCosts[1].totalCost - groupTestCase.expectedBob) < 0.01;
+    const allPassed = totalPassed && alicePassed && bobPassed;
+
+    resultsHTML += `
+      <div class="mb-4 p-4 border rounded ${allPassed ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}">
+        <h4 class="font-medium">${groupTestCase.name}</h4>
+        <div class="mt-2 space-y-1">
+          <p>Total Cost - Expected: ${groupTestCase.expectedTotal.toFixed(2)} PLN, Got: ${groupResult.summary.totalCost.toFixed(2)} PLN 
+            <span class="${totalPassed ? 'text-green-600' : 'text-red-600'}">${totalPassed ? '✅' : '❌'}</span>
+          </p>
+          <p>Alice Cost - Expected: ${groupTestCase.expectedAlice.toFixed(2)} PLN, Got: ${groupResult.individualCosts[0].totalCost.toFixed(2)} PLN 
+            <span class="${alicePassed ? 'text-green-600' : 'text-red-600'}">${alicePassed ? '✅' : '❌'}</span>
+          </p>
+          <p>Bob Cost - Expected: ${groupTestCase.expectedBob.toFixed(2)} PLN, Got: ${groupResult.individualCosts[1].totalCost.toFixed(2)} PLN 
+            <span class="${bobPassed ? 'text-green-600' : 'text-red-600'}">${bobPassed ? '✅' : '❌'}</span>
+          </p>
+        </div>
+        <p class="font-semibold mt-2 ${allPassed ? 'text-green-600' : 'text-red-600'}">
+          Overall: ${allPassed ? '✅ PASSED' : '❌ FAILED'}
+        </p>
+      </div>
+    `;
+
+    document.getElementById('test-results').innerHTML = resultsHTML;
+  </script>
+</Layout>
