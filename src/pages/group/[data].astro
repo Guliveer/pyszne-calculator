@@ -4,7 +4,7 @@ import Header from '../../components/Header.astro';
 import GroupCalculator from '../../components/GroupCalculator';
 import { sanitizeSharedData } from '../../utils/urlSharing';
 import { smartDecompressData } from '../../utils/urlCompression';
-import { loadConfig } from '../../utils/config';
+import { loadServerConfig } from '../../utils/serverConfig';
 import type { ShareableGroupData } from '../../utils/urlSharing';
 
 // This route handles dynamic data sharing, so we export prerender = false
@@ -12,7 +12,7 @@ import type { ShareableGroupData } from '../../utils/urlSharing';
 export const prerender = false;
 
 // Load configuration
-const config = await loadConfig();
+const config = await loadServerConfig();
 
 // Get the data parameter from the URL
 const { data } = Astro.params;

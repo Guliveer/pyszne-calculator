@@ -23,6 +23,8 @@ let cachedConfig: AppConfig | null = null;
 /**
  * Load configuration from config.json
  * Uses caching to avoid multiple fetch requests
+ * Note: On the server side, .astro files should load config.json directly
+ * This function is primarily for client-side usage
  */
 export async function loadConfig(): Promise<AppConfig> {
   // Return cached config if available
@@ -31,46 +33,19 @@ export async function loadConfig(): Promise<AppConfig> {
   }
 
   try {
-    // In Astro, we need to handle both server and client contexts
-    if (typeof window === 'undefined') {
-      // Server-side: use dynamic import for Node.js
-      try {
-        const fs = await import('fs');
-        const path = await import('path');
-        const configPath = path.resolve(process.cwd(), 'config.json');
-        const configData = fs.readFileSync(configPath, 'utf-8');
-        const config = JSON.parse(configData) as AppConfig;
-        
-        // Validate configuration
-        const validatedConfig = validateConfig(config);
-        cachedConfig = validatedConfig;
-        return validatedConfig;
-      } catch (serverError) {
-        console.warn('Failed to load config on server:', serverError);
-        cachedConfig = DEFAULT_CONFIG;
-        return DEFAULT_CONFIG;
-      }
-    } else {
-      // Client-side: use fetch
-      try {
-        const response = await fetch('/config.json');
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-        const config = await response.json() as AppConfig;
-        
-        // Validate configuration
-        const validatedConfig = validateConfig(config);
-        cachedConfig = validatedConfig;
-        return validatedConfig;
-      } catch (clientError) {
-        console.warn('Failed to load config on client:', clientError);
-        cachedConfig = DEFAULT_CONFIG;
-        return DEFAULT_CONFIG;
-      }
+    // Client-side: use fetch
+    const response = await fetch('/config.json');
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
+    const config = await response.json() as AppConfig;
+    
+    // Validate configuration
+    const validatedConfig = validateConfig(config);
+    cachedConfig = validatedConfig;
+    return validatedConfig;
   } catch (error) {
-    console.error('Unexpected error loading configuration:', error);
+    console.warn('Failed to load config:', error);
     cachedConfig = DEFAULT_CONFIG;
     return DEFAULT_CONFIG;
   }
