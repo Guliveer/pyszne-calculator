@@ -1,3 +1,5 @@
+import { getDiscountAmount } from './config';
+
 export interface Product {
   id: number;
   name: string;
@@ -25,12 +27,36 @@ export interface GroupCalculatorInput {
   serviceFee: number;
 }
 
+export interface IndividualCostBreakdown {
+  personId: number;
+  personName: string;
+  productsSum: number;
+  pysznePayDiscount: number;
+  productsCostAfterDiscount: number;
+  individualCost: number;
+}
+
+export interface GroupCalculatorSummary {
+  allProductsSum: number;
+  totalPysznePayDiscount: number;
+  totalIndividualCosts: number;
+  totalAdditionalFees: number;
+  totalCost: number;
+  peopleCount: number;
+  peopleWithPysznePay: number;
+}
+
+export interface GroupCalculatorResult {
+  individualCosts: IndividualCostBreakdown[];
+  summary: GroupCalculatorSummary;
+}
+
 // Individual cost formula: max(0, persons_products_price - optional_pyszne_pay_discount) + (delivery_fee + service_fee) / amount_of_people
 export function calculateIndividualCost(input: IndividualCalculatorInput): number {
   const { products, hasPysznePay, deliveryFee, serviceFee, totalPeople } = input;
   
   const productsSum = products.reduce((sum, product) => sum + Math.max(0, product.price), 0);
-  const pysznePayDiscount = hasPysznePay ? 25 : 0;
+  const pysznePayDiscount = hasPysznePay ? getDiscountAmount() : 0;
   const productsCostAfterDiscount = Math.max(0, productsSum - pysznePayDiscount);
   const sharedFees = (deliveryFee + serviceFee) / Math.max(1, totalPeople);
   
@@ -38,14 +64,13 @@ export function calculateIndividualCost(input: IndividualCalculatorInput): numbe
 }
 
 // Group calculations
-export function calculateGroupCosts(input: GroupCalculatorInput) {
+export function calculateGroupCosts(input: GroupCalculatorInput): GroupCalculatorResult {
   const { people, deliveryFee, serviceFee } = input;
   
   const individualCosts = people.map(person => {
     const productsSum = person.products.reduce((sum, product) => sum + Math.max(0, product.price), 0);
-    const pysznePayDiscount = person.hasPysznePay ? 25 : 0;
+    const pysznePayDiscount = person.hasPysznePay ? getDiscountAmount() : 0;
     const productsCostAfterDiscount = Math.max(0, productsSum - pysznePayDiscount);
-    const sharedFees = (deliveryFee + serviceFee) / Math.max(1, people.length);
     
     return {
       personId: person.id,
@@ -53,29 +78,28 @@ export function calculateGroupCosts(input: GroupCalculatorInput) {
       productsSum,
       pysznePayDiscount,
       productsCostAfterDiscount,
-      sharedFees,
-      totalCost: productsCostAfterDiscount + sharedFees
+      individualCost: productsCostAfterDiscount
     };
   });
 
-  // Total cost formula: max(0, all_products_prices - optional_pyszne_pay_discount * amount_of_people_with_activated_pyszne_pay) + (delivery_fee + service_fee)
+  // Correct total cost calculation: sum all individual costs + delivery + service fees
+  const totalIndividualCosts = individualCosts.reduce((sum, cost) => sum + cost.individualCost, 0);
+  const totalAdditionalFees = deliveryFee + serviceFee;
+  const totalCost = totalIndividualCosts + totalAdditionalFees;
+  
+  // Calculate summary values for display
   const allProductsSum = people.reduce((sum, person) =>
     sum + person.products.reduce((pSum, product) => pSum + Math.max(0, product.price), 0), 0
   );
-  
   const peopleWithPysznePay = people.filter(person => person.hasPysznePay).length;
-  const totalPysznePayDiscount = peopleWithPysznePay * 25;
-  const allProductsCostAfterDiscount = Math.max(0, allProductsSum - totalPysznePayDiscount);
-  const totalAdditionalFees = deliveryFee + serviceFee;
-  
-  const totalCost = allProductsCostAfterDiscount + totalAdditionalFees;
+  const totalPysznePayDiscount = peopleWithPysznePay * getDiscountAmount();
 
   return {
     individualCosts,
     summary: {
       allProductsSum,
       totalPysznePayDiscount,
-      allProductsCostAfterDiscount,
+      totalIndividualCosts,
       totalAdditionalFees,
       totalCost,
       peopleCount: people.length,
@@ -157,8 +181,8 @@ export function testIndividualCalculator() {
     const passed = Math.abs(result - testCase.expected) < 0.01;
     
     console.log(`Test ${index + 1}: ${testCase.name}`);
-    console.log(`  Expected: ${testCase.expected.toFixed(2)} PLN`);
-    console.log(`  Got: ${result.toFixed(2)} PLN`);
+    console.log(`  Expected: ${testCase.expected.toFixed(2)} ${import('./config').then(c => c.getCurrency())}`);
+    console.log(`  Got: ${result.toFixed(2)} ${import('./config').then(c => c.getCurrency())}`);
     console.log(`  Status: ${passed ? '✅ PASSED' : '❌ FAILED'}`);
   });
 }
@@ -192,8 +216,8 @@ export function testGroupCalculator() {
   console.log("Testing Group Calculator...");
   console.log("Individual costs:");
   result.individualCosts.forEach(cost => {
-    console.log(`  ${cost.personName}: ${cost.totalCost.toFixed(2)} PLN`);
+    console.log(`  ${cost.personName}: ${cost.individualCost.toFixed(2)} ${import('./config').then(c => c.getCurrency())} (products: ${cost.productsSum.toFixed(2)}, discount: ${cost.pysznePayDiscount.toFixed(2)})`);
   });
-  console.log(`Total cost: ${result.summary.totalCost.toFixed(2)} PLN`);
-  console.log(`Expected total: ${(25.00 + 20.00 - 25.00 + 6.00 + 4.00).toFixed(2)} PLN`);
+  console.log(`Total cost: ${result.summary.totalCost.toFixed(2)} ${import('./config').then(c => c.getCurrency())}`);
+  console.log(`Expected total: ${(Math.max(0, 25.00 - getDiscountAmount()) + Math.max(0, 20.00 - 0) + 6.00 + 4.00).toFixed(2)} ${import('./config').then(c => c.getCurrency())}`);
 }

@@ -4,11 +4,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Trash2, Plus } from 'lucide-react';
+import { Trash2, Plus, Share2, Check, ShoppingCart, DollarSign, Truck, Settings, CreditCard, Calculator, User, RotateCcw } from 'lucide-react';
 import type { Product } from '@/utils/calculator';
 import { calculateIndividualCost, validateProductPrice, validatePositiveNumber } from '@/utils/calculator';
+import { handleNumberKeyDown, parsePositiveNumber, parsePositiveInteger } from '@/utils/inputHandling';
+import { saveIndividualCalculatorData, loadIndividualCalculatorData } from '@/utils/storage';
+import { generateIndividualShareUrl, copyToClipboard } from '@/utils/urlSharing';
+import type { ShareableIndividualData } from '@/utils/urlSharing';
+import { CurrencyInput } from '@/components/CurrencyInput';
+import { getDiscountAmount, getCurrency, getDiscountServiceDisplayText } from '@/utils/config';
 
-export default function IndividualCalculator() {
+interface IndividualCalculatorProps {
+  sharedData?: ShareableIndividualData | null;
+}
+
+export default function IndividualCalculator({ sharedData }: IndividualCalculatorProps) {
   const [products, setProducts] = useState<Product[]>([
     { id: 1, name: '', price: 0 }
   ]);
@@ -17,6 +27,58 @@ export default function IndividualCalculator() {
   const [serviceFee, setServiceFee] = useState(0);
   const [totalPeople, setTotalPeople] = useState(1);
   const [individualCost, setIndividualCost] = useState(0);
+  const [shareButtonText, setShareButtonText] = useState('Share');
+  const [isSharedData, setIsSharedData] = useState(false);
+
+  // Track if component has been initialized to prevent saving on initial load
+  const [isInitialized, setIsInitialized] = useState(false);
+
+  // Load shared data or saved data on component mount
+  useEffect(() => {
+    if (sharedData) {
+      // Load shared data (takes precedence over localStorage)
+      setProducts(sharedData.products);
+      setHasPysznePay(sharedData.hasPysznePay);
+      setDeliveryFee(sharedData.deliveryFee);
+      setServiceFee(sharedData.serviceFee);
+      setTotalPeople(sharedData.totalPeople);
+      setIsSharedData(true);
+    } else {
+      // Load saved data from localStorage
+      const savedData = loadIndividualCalculatorData();
+      if (savedData) {
+        setProducts(savedData.products);
+        setHasPysznePay(savedData.hasPysznePay);
+        setDeliveryFee(savedData.deliveryFee);
+        setServiceFee(savedData.serviceFee);
+        setTotalPeople(savedData.totalPeople);
+      }
+      setIsSharedData(false);
+    }
+    setIsInitialized(true);
+  }, [sharedData]);
+
+  // Save data whenever user makes changes (but not on initial load or for shared data)
+  useEffect(() => {
+    if (!isInitialized || isSharedData) return;
+
+    // Check if there's any meaningful data to save
+    const hasNonDefaultData = products.some(p => p.name.trim() !== '' || p.price > 0) ||
+                             hasPysznePay ||
+                             deliveryFee > 0 ||
+                             serviceFee > 0 ||
+                             totalPeople > 1;
+
+    if (hasNonDefaultData) {
+      saveIndividualCalculatorData({
+        products,
+        hasPysznePay,
+        deliveryFee,
+        serviceFee,
+        totalPeople
+      });
+    }
+  }, [products, hasPysznePay, deliveryFee, serviceFee, totalPeople, isInitialized, isSharedData]);
 
   // Calculate individual cost
   useEffect(() => {
@@ -53,22 +115,74 @@ export default function IndividualCalculator() {
     setDeliveryFee(0);
     setServiceFee(0);
     setTotalPeople(1);
+    setIsSharedData(false);
+  };
+
+  const handleShare = async () => {
+    try {
+      const shareData: ShareableIndividualData = {
+        products,
+        hasPysznePay,
+        deliveryFee,
+        serviceFee,
+        totalPeople
+      };
+      
+      const shareUrl = generateIndividualShareUrl(shareData);
+      const success = await copyToClipboard(shareUrl);
+      
+      if (success) {
+        setShareButtonText('Copied!');
+        setTimeout(() => setShareButtonText('Share'), 2000);
+      } else {
+        setShareButtonText('Failed');
+        setTimeout(() => setShareButtonText('Share'), 2000);
+      }
+    } catch (error) {
+      console.error('Failed to share:', error);
+      setShareButtonText('Failed');
+      setTimeout(() => setShareButtonText('Share'), 2000);
+    }
   };
 
   const productsSum = products.reduce((sum, p) => sum + (p.price || 0), 0);
-  const pysznePayDiscount = hasPysznePay ? 25 : 0;
+  const pysznePayDiscount = hasPysznePay ? getDiscountAmount() : 0;
   const productsCostAfterDiscount = Math.max(0, productsSum - pysznePayDiscount);
   const sharedFees = (deliveryFee + serviceFee) / Math.max(1, totalPeople);
 
   return (
     <div className="space-y-6">
-      <div className="text-center">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">
-          Individual Calculator
-        </h2>
-        <p className="text-gray-600">
-          Calculate your personal cost for your part of the order
-        </p>
+      {/* Header Section with Title and Action Buttons */}
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-muted-foreground">
+            Calculate your personal cost for your part of the order
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button onClick={handleShare} variant="outline" size="sm">
+            {shareButtonText === 'Copied!' ? (
+              <>
+                <Check className="h-4 w-4 mr-2" />
+                Copied!
+              </>
+            ) : shareButtonText === 'Failed' ? (
+              <>
+                <Share2 className="h-4 w-4 mr-2" />
+                Failed
+              </>
+            ) : (
+              <>
+                <Share2 className="h-4 w-4 mr-2" />
+                Share
+              </>
+            )}
+          </Button>
+          <Button onClick={resetCalculator} variant="outline" size="sm">
+            <RotateCcw className="h-4 w-4 mr-2" />
+            Reset
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
@@ -76,7 +190,10 @@ export default function IndividualCalculator() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
-              Your Products
+              <span className="flex items-center">
+                <ShoppingCart className="h-5 w-5 mr-2" />
+                Your Products
+              </span>
               <Button onClick={addProduct} size="sm" variant="outline">
                 <Plus className="h-4 w-4 mr-1" />
                 Add
@@ -90,7 +207,8 @@ export default function IndividualCalculator() {
             {products.map((product, index) => (
               <div key={product.id} className="flex gap-2 items-end">
                 <div className="flex-1">
-                  <Label htmlFor={`product-name-${product.id}`}>
+                  <Label htmlFor={`product-name-${product.id}`} className="flex items-center">
+                    <ShoppingCart className="h-4 w-4 mr-1" />
                     Product {index + 1}
                   </Label>
                   <Input
@@ -100,18 +218,16 @@ export default function IndividualCalculator() {
                     onChange={(e) => updateProduct(product.id, 'name', e.target.value)}
                   />
                 </div>
-                <div className="w-24">
-                  <Label htmlFor={`product-price-${product.id}`}>
-                    Price (PLN)
+                <div className="w-32">
+                  <Label htmlFor={`product-price-${product.id}`} className="flex items-center">
+                    <DollarSign className="h-4 w-4 mr-1" />
+                    Price ({getCurrency()})
                   </Label>
-                  <Input
+                  <CurrencyInput
                     id={`product-price-${product.id}`}
-                    type="number"
-                    step="0.01"
-                    min="0"
                     placeholder="0.00"
-                    value={product.price || ''}
-                    onChange={(e) => updateProduct(product.id, 'price', parseFloat(e.target.value) || 0)}
+                    value={product.price || 0}
+                    onChange={(value) => updateProduct(product.id, 'price', value)}
                     className={!validateProductPrice(product.price) ? 'border-red-500' : ''}
                   />
                 </div>
@@ -129,9 +245,9 @@ export default function IndividualCalculator() {
             ))}
             
             <div className="pt-4 border-t">
-              <div className="text-sm text-gray-600">
+              <div className="text-sm text-muted-foreground">
                 Your products total: <span className="font-semibold">
-                  {productsSum.toFixed(2)} PLN
+                  {productsSum.toFixed(2)} {getCurrency()}
                 </span>
               </div>
             </div>
@@ -141,7 +257,10 @@ export default function IndividualCalculator() {
         {/* Order Settings Section */}
         <Card>
           <CardHeader>
-            <CardTitle>Order Settings</CardTitle>
+            <CardTitle className="flex items-center">
+              <Settings className="h-5 w-5 mr-2" />
+              Order Settings
+            </CardTitle>
             <CardDescription>
               Configure fees and group size
             </CardDescription>
@@ -154,58 +273,64 @@ export default function IndividualCalculator() {
                 checked={hasPysznePay}
                 onCheckedChange={(checked) => setHasPysznePay(checked as boolean)}
               />
-              <Label htmlFor="pyszne-pay" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                Pyszne Pay (-25 PLN)
+              <Label htmlFor="pyszne-pay" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center">
+                <CreditCard className="h-4 w-4 mr-1" />
+                {getDiscountServiceDisplayText()}
               </Label>
             </div>
 
             {/* Delivery Fee */}
             <div>
-              <Label htmlFor="delivery-fee">Delivery Fee (PLN)</Label>
-              <Input
+              <Label htmlFor="delivery-fee" className="flex items-center">
+                <Truck className="h-4 w-4 mr-1" />
+                Delivery Fee ({getCurrency()})
+              </Label>
+              <CurrencyInput
                 id="delivery-fee"
-                type="number"
-                step="0.01"
-                min="0"
                 placeholder="0.00"
-                value={deliveryFee || ''}
-                onChange={(e) => setDeliveryFee(Math.max(0, parseFloat(e.target.value) || 0))}
+                value={deliveryFee || 0}
+                onChange={setDeliveryFee}
                 className={!validatePositiveNumber(deliveryFee) ? 'border-red-500' : ''}
               />
             </div>
 
             {/* Service Fee */}
             <div>
-              <Label htmlFor="service-fee">Service Fee (PLN)</Label>
-              <Input
+              <Label htmlFor="service-fee" className="flex items-center">
+                <Settings className="h-4 w-4 mr-1" />
+                Service Fee ({getCurrency()})
+              </Label>
+              <CurrencyInput
                 id="service-fee"
-                type="number"
-                step="0.01"
-                min="0"
                 placeholder="0.00"
-                value={serviceFee || ''}
-                onChange={(e) => setServiceFee(Math.max(0, parseFloat(e.target.value) || 0))}
+                value={serviceFee || 0}
+                onChange={setServiceFee}
                 className={!validatePositiveNumber(serviceFee) ? 'border-red-500' : ''}
               />
             </div>
 
             {/* Total People */}
             <div>
-              <Label htmlFor="total-people">Total People in Order</Label>
+              <Label htmlFor="total-people" className="flex items-center">
+                <User className="h-4 w-4 mr-1" />
+                Total People in Order
+              </Label>
               <Input
                 id="total-people"
                 type="number"
                 min="1"
                 placeholder="1"
                 value={totalPeople || ''}
-                onChange={(e) => setTotalPeople(Math.max(1, parseInt(e.target.value) || 1))}
+                onChange={(e) => setTotalPeople(parsePositiveInteger(e.target.value, 1))}
+                onKeyDown={(e) => {
+                  const newValue = handleNumberKeyDown(e, e.currentTarget.value);
+                  if (newValue !== null) {
+                    setTotalPeople(parsePositiveInteger(newValue, 1));
+                  }
+                }}
+                className="text-right"
               />
             </div>
-
-            {/* Reset Button */}
-            <Button onClick={resetCalculator} variant="outline" className="w-full">
-              Reset Calculator
-            </Button>
           </CardContent>
         </Card>
       </div>
@@ -213,42 +338,42 @@ export default function IndividualCalculator() {
       {/* Results Section */}
       <Card>
         <CardHeader>
-          <CardTitle>Your Cost</CardTitle>
-          <CardDescription>
-            Formula: max(0, your products - Pyszne Pay discount) + (delivery fee + service fee) / total people
-          </CardDescription>
+          <CardTitle className="flex items-center">
+            <Calculator className="h-5 w-5 mr-2" />
+            Your Cost
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="bg-white border-2 border-orange-200 p-6 rounded-lg shadow-sm">
+          <div className="bg-card border-2 border-orange-200 p-6 rounded-lg shadow-sm">
             <div className="text-center">
               <div className="text-3xl font-bold text-orange-600 mb-2">
-                {individualCost.toFixed(2)} PLN
+                {individualCost.toFixed(2)} {getCurrency()}
               </div>
-              <div className="text-lg text-gray-600">
+              <div className="text-lg text-muted-foreground">
                 your total cost
               </div>
             </div>
 
             {/* Calculation Breakdown */}
-            <div className="mt-4 pt-4 border-t border-gray-200 text-sm text-gray-600">
+            <div className="mt-4 pt-4 border-t border-border text-sm text-muted-foreground">
               <div className="grid grid-cols-2 gap-2">
                 <div>Your products:</div>
-                <div className="text-right font-medium">{productsSum.toFixed(2)} PLN</div>
+                <div className="text-right font-medium">{productsSum.toFixed(2)} {getCurrency()}</div>
                 
                 {hasPysznePay && (
                   <>
-                    <div>Pyszne Pay discount:</div>
-                    <div className="text-right text-green-600 font-medium">-{pysznePayDiscount.toFixed(2)} PLN</div>
+                    <div>{getDiscountServiceDisplayText().split(' ')[0]} {getDiscountServiceDisplayText().split(' ')[1]} discount:</div>
+                    <div className="text-right text-green-600 font-medium">-{pysznePayDiscount.toFixed(2)} {getCurrency()}</div>
                     <div>Products after discount:</div>
-                    <div className="text-right font-medium">{productsCostAfterDiscount.toFixed(2)} PLN</div>
+                    <div className="text-right font-medium">{productsCostAfterDiscount.toFixed(2)} {getCurrency()}</div>
                   </>
                 )}
                 
                 <div>Shared fees (per person):</div>
-                <div className="text-right font-medium">{sharedFees.toFixed(2)} PLN</div>
+                <div className="text-right font-medium">{sharedFees.toFixed(2)} {getCurrency()}</div>
                 
                 <div className="font-semibold border-t pt-2 mt-2">Total:</div>
-                <div className="text-right font-semibold border-t pt-2 mt-2 text-orange-600">{individualCost.toFixed(2)} PLN</div>
+                <div className="text-right font-semibold border-t pt-2 mt-2 text-orange-600">{individualCost.toFixed(2)} {getCurrency()}</div>
               </div>
             </div>
           </div>

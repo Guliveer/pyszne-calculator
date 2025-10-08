@@ -1,8 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import PyszneCalculator from '../components/PyszneCalculator';
+import Header from '../components/Header.astro';
+import CalculatorTabs from '../components/CalculatorTabs.tsx';
+import { loadConfig } from '../utils/config';
+
+// Load configuration
+const config = await loadConfig();
 ---
 
-<Layout title="Pyszne.pl Order Calculator - Calculate Order Costs">
-	<PyszneCalculator client:load />
+<Layout title={`${config.platform_name} Order Calculator`}>
+	<Header />
+	<CalculatorTabs client:load/>
 </Layout>

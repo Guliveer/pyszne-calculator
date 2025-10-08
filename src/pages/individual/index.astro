@@ -1,0 +1,18 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import IndividualCalculator from '../../components/IndividualCalculator';
+import { loadConfig } from '../../utils/config';
+
+// Load configuration
+const config = await loadConfig();
+---
+
+<Layout title={`Individual Calculator - ${config.platform_name} Order Calculator`}>
+	<div class="p-4">
+		<div class="max-w-6xl mx-auto">
+			<Header subtitle="Calculate your personal cost for your part of the order" />
+			<IndividualCalculator client:load />
+		</div>
+	</div>
+</Layout>

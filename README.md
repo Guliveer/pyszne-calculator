@@ -38,8 +38,8 @@ Total Cost = (all_products_prices - optional_pyszne_pay_discount * amount_of_peo
 
 1. Clone the repository:
 ```bash
-git clone <repository-url>
-cd pyszne-order-calculator-astro
+git clone https://github.com/Guliveer/pyszne-calculator.git
+cd pyszne-calculator
 ```
 
 2. Install dependencies:
@@ -59,7 +59,7 @@ npm run dev
 ### Individual Calculator
 1. **Add your products**: Enter names and prices of products you ordered
 2. **Configure settings**:
-   - Check "I have Pyszne Pay discount" if you have the 25 PLN discount
+   - Check "Pyszne Pay" if you applied your discount to order
    - Enter delivery fee
    - Enter service fee
    - Specify total number of people in the order
@@ -124,9 +124,3 @@ Visit `/test` to see automated tests of the calculator logic with various scenar
 ```bash
 npm run build
 ```
-
-The built application will be available in the `dist/` folder.
-
-## License
-
-MIT License

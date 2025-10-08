@@ -1,0 +1,22 @@
+---
+import { loadConfig } from '../utils/config';
+
+// Load configuration
+const config = await loadConfig();
+
+// Props for customization
+export interface Props {
+  subtitle?: string;
+}
+
+const { subtitle = "Calculate order costs for individuals or groups" } = Astro.props;
+---
+
+<div class="text-center mb-8">
+  <h1 class="text-4xl font-bold text-foreground mb-2 mt-8">
+    {config.platform_name} Order Calculator
+  </h1>
+  <p class="text-lg text-muted-foreground">
+    {subtitle}
+  </p>
+</div>

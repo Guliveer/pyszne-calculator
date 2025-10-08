@@ -1,0 +1,45 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import IndividualCalculator from '../../components/IndividualCalculator';
+import { sanitizeSharedData } from '../../utils/urlSharing';
+import { smartDecompressData } from '../../utils/urlCompression';
+import { loadConfig } from '../../utils/config';
+import type { ShareableIndividualData } from '../../utils/urlSharing';
+
+// This route handles dynamic data sharing, so we export prerender = false
+// to enable server-side rendering for dynamic paths
+export const prerender = false;
+
+// Load configuration
+const config = await loadConfig();
+
+// Get the data parameter from the URL
+const { data } = Astro.params;
+
+let sharedData: ShareableIndividualData | null = null;
+
+if (data) {
+  try {
+    // Try smart decompression which handles ultra-short format
+    const decodedData = smartDecompressData(data);
+    
+    if (decodedData && decodedData.type === 'individual') {
+      // Sanitize the shared data for security
+      sharedData = sanitizeSharedData(decodedData.data, 'individual') as ShareableIndividualData;
+    }
+  } catch (error) {
+    console.error('Failed to decode route data:', error);
+    // sharedData remains null, component will handle gracefully
+  }
+}
+---
+
+<Layout title={`Individual Calculator - ${config.platform_name} Order Calculator`}>
+	<div class="bg-gray-50 p-4">
+		<div class="max-w-6xl mx-auto">
+			<Header subtitle="Calculate your personal cost for your part of the order" />
+			<IndividualCalculator sharedData={sharedData} client:load />
+		</div>
+	</div>
+</Layout>

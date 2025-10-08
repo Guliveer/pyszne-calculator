@@ -4,11 +4,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Trash2, Plus, User } from 'lucide-react';
-import type { Person, Product } from '@/utils/calculator';
+import { Trash2, Plus, User, Share2, Check, Users, ShoppingCart, DollarSign, Truck, Settings, CreditCard, Calculator, RotateCcw, UserCircle } from 'lucide-react';
+import type { Person, Product, GroupCalculatorResult, IndividualCostBreakdown } from '@/utils/calculator';
 import { calculateGroupCosts, validateProductPrice, validatePositiveNumber } from '@/utils/calculator';
+import { handleNumberKeyDown, parsePositiveNumber } from '@/utils/inputHandling';
+import { saveGroupCalculatorData, loadGroupCalculatorData } from '@/utils/storage';
+import { generateGroupShareUrl, copyToClipboard } from '@/utils/urlSharing';
+import type { ShareableGroupData } from '@/utils/urlSharing';
+import { CurrencyInput } from '@/components/CurrencyInput';
+import { getCurrency, getDiscountServiceName } from '@/utils/config';
 
-export default function GroupCalculator() {
+interface GroupCalculatorProps {
+  sharedData?: ShareableGroupData | null;
+}
+
+export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
   const [people, setPeople] = useState<Person[]>([
     {
       id: 1,
@@ -19,7 +29,52 @@ export default function GroupCalculator() {
   ]);
   const [deliveryFee, setDeliveryFee] = useState(0);
   const [serviceFee, setServiceFee] = useState(0);
-  const [groupResults, setGroupResults] = useState<any>(null);
+  const [groupResults, setGroupResults] = useState<GroupCalculatorResult | null>(null);
+  const [shareButtonText, setShareButtonText] = useState('Share');
+  const [isSharedData, setIsSharedData] = useState(false);
+  // Track if component has been initialized to prevent saving on initial load
+  const [isInitialized, setIsInitialized] = useState(false);
+
+  // Load shared data or saved data on component mount
+  useEffect(() => {
+    if (sharedData) {
+      // Load shared data (takes precedence over localStorage)
+      setPeople(sharedData.people);
+      setDeliveryFee(sharedData.deliveryFee);
+      setServiceFee(sharedData.serviceFee);
+      setIsSharedData(true);
+    } else {
+      // Load saved data from localStorage
+      const savedData = loadGroupCalculatorData();
+      if (savedData) {
+        setPeople(savedData.people);
+        setDeliveryFee(savedData.deliveryFee);
+        setServiceFee(savedData.serviceFee);
+      }
+      setIsSharedData(false);
+    }
+    setIsInitialized(true);
+  }, [sharedData]);
+
+  // Save data whenever user makes changes (but not on initial load or for shared data)
+  useEffect(() => {
+    if (!isInitialized || isSharedData) return;
+
+    // Check if there's any meaningful data to save
+    const hasNonDefaultData = people.some(person =>
+      person.name.trim() !== '' ||
+      person.hasPysznePay ||
+      person.products.some(p => p.name.trim() !== '' || p.price > 0)
+    ) || deliveryFee > 0 || serviceFee > 0 || people.length > 1;
+
+    if (hasNonDefaultData) {
+      saveGroupCalculatorData({
+        people,
+        deliveryFee,
+        serviceFee
+      });
+    }
+  }, [people, deliveryFee, serviceFee, isInitialized, isSharedData]);
 
   // Calculate group costs
   useEffect(() => {
@@ -104,17 +159,67 @@ export default function GroupCalculator() {
     }]);
     setDeliveryFee(0);
     setServiceFee(0);
+    setIsSharedData(false);
+  };
+
+  const handleShare = async () => {
+    try {
+      const shareData: ShareableGroupData = {
+        people,
+        deliveryFee,
+        serviceFee
+      };
+      
+      const shareUrl = generateGroupShareUrl(shareData);
+      const success = await copyToClipboard(shareUrl);
+      
+      if (success) {
+        setShareButtonText('Copied!');
+        setTimeout(() => setShareButtonText('Share'), 2000);
+      } else {
+        setShareButtonText('Failed');
+        setTimeout(() => setShareButtonText('Share'), 2000);
+      }
+    } catch (error) {
+      console.error('Failed to share:', error);
+      setShareButtonText('Failed');
+      setTimeout(() => setShareButtonText('Share'), 2000);
+    }
   };
 
   return (
     <div className="space-y-6">
-      <div className="text-center">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">
-          Group Calculator
-        </h2>
-        <p className="text-gray-600">
-          Calculate individual costs for each person in the group
-        </p>
+      {/* Header Section with Title and Action Buttons */}
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-muted-foreground">
+            Calculate individual costs for each person in the group
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button onClick={handleShare} variant="outline" size="sm">
+            {shareButtonText === 'Copied!' ? (
+              <>
+                <Check className="h-4 w-4 mr-2" />
+                Copied!
+              </>
+            ) : shareButtonText === 'Failed' ? (
+              <>
+                <Share2 className="h-4 w-4 mr-2" />
+                Failed
+              </>
+            ) : (
+              <>
+                <Share2 className="h-4 w-4 mr-2" />
+                Share
+              </>
+            )}
+          </Button>
+          <Button onClick={resetCalculator} variant="outline" size="sm">
+            <RotateCcw className="h-4 w-4 mr-2" />
+            Reset
+          </Button>
+        </div>
       </div>
 
       {/* People Section */}
@@ -122,7 +227,7 @@ export default function GroupCalculator() {
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
             <span className="flex items-center">
-              <User className="h-5 w-5 mr-2" />
+              <Users className="h-5 w-5 mr-2" />
               People in Order
             </span>
             <Button onClick={addPerson} size="sm" variant="outline">
@@ -139,7 +244,8 @@ export default function GroupCalculator() {
             <div key={person.id} className="border rounded-lg p-4 space-y-4">
               <div className="flex items-center gap-4">
                 <div className="flex-1">
-                  <Label htmlFor={`person-name-${person.id}`}>
+                  <Label htmlFor={`person-name-${person.id}`} className="flex items-center">
+                    <UserCircle className="h-4 w-4 mr-1" />
                     Person {personIndex + 1} Name
                   </Label>
                   <Input
@@ -155,8 +261,9 @@ export default function GroupCalculator() {
                     checked={person.hasPysznePay}
                     onCheckedChange={(checked) => updatePerson(person.id, 'hasPysznePay', checked as boolean)}
                   />
-                  <Label htmlFor={`pyszne-pay-${person.id}`} className="text-sm">
-                    Pyszne Pay
+                  <Label htmlFor={`pyszne-pay-${person.id}`} className="text-sm flex items-center">
+                    <CreditCard className="h-4 w-4 mr-1" />
+                    {getDiscountServiceName()}
                   </Label>
                 </div>
                 {people.length > 1 && (
@@ -174,7 +281,10 @@ export default function GroupCalculator() {
               {/* Person's Products */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label className="text-sm font-medium">Products</Label>
+                  <Label className="text-sm font-medium flex items-center">
+                    <ShoppingCart className="h-4 w-4 mr-1" />
+                    Products
+                  </Label>
                   <Button
                     onClick={() => addProductToPerson(person.id)}
                     size="sm"
@@ -193,14 +303,11 @@ export default function GroupCalculator() {
                         onChange={(e) => updatePersonProduct(person.id, product.id, 'name', e.target.value)}
                       />
                     </div>
-                    <div className="w-24">
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
+                    <div className="w-32">
+                      <CurrencyInput
                         placeholder="0.00"
-                        value={product.price || ''}
-                        onChange={(e) => updatePersonProduct(person.id, product.id, 'price', parseFloat(e.target.value) || 0)}
+                        value={product.price || 0}
+                        onChange={(value) => updatePersonProduct(person.id, product.id, 'price', value)}
                         className={!validateProductPrice(product.price) ? 'border-red-500' : ''}
                       />
                     </div>
@@ -216,8 +323,8 @@ export default function GroupCalculator() {
                     )}
                   </div>
                 ))}
-                <div className="text-xs text-gray-500">
-                  Subtotal: {person.products.reduce((sum, p) => sum + (p.price || 0), 0).toFixed(2)} PLN
+                <div className="text-xs text-muted-foreground">
+                  Subtotal: {person.products.reduce((sum, p) => sum + (p.price || 0), 0).toFixed(2)} {getCurrency()}
                 </div>
               </div>
             </div>
@@ -229,41 +336,41 @@ export default function GroupCalculator() {
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Additional Fees</CardTitle>
+            <CardTitle className="flex items-center">
+              <Settings className="h-5 w-5 mr-2" />
+              Additional Fees
+            </CardTitle>
             <CardDescription>
               Delivery and service fees (shared among all people)
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="delivery-fee">Delivery Fee (PLN)</Label>
-              <Input
+              <Label htmlFor="delivery-fee" className="flex items-center">
+                <Truck className="h-4 w-4 mr-1" />
+                Delivery Fee ({getCurrency()})
+              </Label>
+              <CurrencyInput
                 id="delivery-fee"
-                type="number"
-                step="0.01"
-                min="0"
                 placeholder="0.00"
-                value={deliveryFee || ''}
-                onChange={(e) => setDeliveryFee(Math.max(0, parseFloat(e.target.value) || 0))}
+                value={deliveryFee || 0}
+                onChange={setDeliveryFee}
                 className={!validatePositiveNumber(deliveryFee) ? 'border-red-500' : ''}
               />
             </div>
             <div>
-              <Label htmlFor="service-fee">Service Fee (PLN)</Label>
-              <Input
+              <Label htmlFor="service-fee" className="flex items-center">
+                <Settings className="h-4 w-4 mr-1" />
+                Service Fee ({getCurrency()})
+              </Label>
+              <CurrencyInput
                 id="service-fee"
-                type="number"
-                step="0.01"
-                min="0"
                 placeholder="0.00"
-                value={serviceFee || ''}
-                onChange={(e) => setServiceFee(Math.max(0, parseFloat(e.target.value) || 0))}
+                value={serviceFee || 0}
+                onChange={setServiceFee}
                 className={!validatePositiveNumber(serviceFee) ? 'border-red-500' : ''}
               />
             </div>
-            <Button onClick={resetCalculator} variant="outline" className="w-full">
-              Reset Calculator
-            </Button>
           </CardContent>
         </Card>
 
@@ -271,31 +378,56 @@ export default function GroupCalculator() {
         {groupResults && (
           <Card>
             <CardHeader>
-              <CardTitle>Group Summary</CardTitle>
+              <CardTitle className="flex items-center">
+                <Calculator className="h-5 w-5 mr-2" />
+                Order Summary
+              </CardTitle>
               <CardDescription>
-                Total costs and breakdown
+                Cost breakdown and total amount
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span>All products total:</span>
-                  <span className="font-medium">{groupResults.summary.allProductsSum.toFixed(2)} PLN</span>
+              <div className="space-y-3">
+                {/* Per-person breakdown */}
+                <div className="space-y-2">
+                  <h4 className="font-medium text-sm text-foreground">Cost breakdown:</h4>
+                  {groupResults.individualCosts.map((cost: IndividualCostBreakdown) => (
+                    <div key={cost.personId} className="text-sm flex justify-between items-center">
+                      <span>
+                        <span className="font-semibold">
+                          {cost.personName || `Person ${cost.personId}`}
+                        </span>: {cost.productsSum.toFixed(2)} {getCurrency()}
+                        {cost.pysznePayDiscount > 0 && (
+                          <span className="text-green-600"> - {cost.pysznePayDiscount.toFixed(2)} {getCurrency()} ({getDiscountServiceName()})</span>
+                        )}
+                      </span>
+                      <span className="font-medium">{cost.individualCost.toFixed(2)} {getCurrency()}</span>
+                    </div>
+                  ))}
                 </div>
-                <div className="flex justify-between">
-                  <span>Pyszne Pay discounts:</span>
-                  <span className="font-medium text-green-600">-{groupResults.summary.totalPysznePayDiscount.toFixed(2)} PLN</span>
+                
+                <div className="border-t pt-3 space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span>Products total:</span>
+                    <span className="font-medium">{groupResults.summary.totalIndividualCosts.toFixed(2)} {getCurrency()}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Delivery fee:</span>
+                    <span className="font-medium">{deliveryFee.toFixed(2)} {getCurrency()}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Service fee:</span>
+                    <span className="font-medium">{serviceFee.toFixed(2)} {getCurrency()}</span>
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span>Additional fees:</span>
-                  <span className="font-medium">{groupResults.summary.totalAdditionalFees.toFixed(2)} PLN</span>
-                </div>
+                
                 <div className="flex justify-between border-t pt-2 text-base font-bold">
-                  <span>Total Order Cost:</span>
-                  <span>{groupResults.summary.totalCost.toFixed(2)} PLN</span>
+                  <span>Total cost:</span>
+                  <span>{groupResults.summary.totalCost.toFixed(2)} {getCurrency()}</span>
                 </div>
-                <div className="text-xs text-gray-500 mt-2">
-                  {groupResults.summary.peopleWithPysznePay} of {groupResults.summary.peopleCount} people have Pyszne Pay
+                
+                <div className="text-xs text-muted-foreground mt-2">
+                  People with {getDiscountServiceName()}: {groupResults.summary.peopleWithPysznePay} / {groupResults.summary.peopleCount}
                 </div>
               </div>
             </CardContent>
@@ -307,41 +439,45 @@ export default function GroupCalculator() {
       {groupResults && (
         <Card>
           <CardHeader>
-            <CardTitle>Individual Costs</CardTitle>
+            <CardTitle className="flex items-center">
+              <DollarSign className="h-5 w-5 mr-2" />
+              Individual Costs
+            </CardTitle>
             <CardDescription>
-              How much each person should pay
+              How much each person should pay including shared fees
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {groupResults.individualCosts.map((cost: any) => (
-                <div key={cost.personId} className="bg-white border-2 border-orange-200 p-4 rounded-lg shadow-sm">
-                  <div className="font-medium text-gray-900 mb-2">
+              {groupResults.individualCosts.map((cost: IndividualCostBreakdown) => (
+                <div key={cost.personId} className="bg-card border-2 border-orange-200 p-4 rounded-lg shadow-sm">
+                  <div className="font-medium text-foreground mb-2 flex items-center">
+                    <UserCircle className="h-4 w-4 mr-1" />
                     {cost.personName || `Person ${cost.personId}`}
                   </div>
                   <div className="text-2xl font-bold text-orange-600 mb-2">
-                    {cost.totalCost.toFixed(2)} PLN
+                    {(cost.individualCost + (deliveryFee + serviceFee) / people.length).toFixed(2)} {getCurrency()}
                   </div>
-                  <div className="text-sm text-gray-600 space-y-1">
+                  <div className="text-sm text-muted-foreground space-y-1">
                     <div className="flex justify-between">
                       <span>Products:</span>
-                      <span className="font-medium">{cost.productsSum.toFixed(2)} PLN</span>
+                      <span className="font-medium">{cost.productsSum.toFixed(2)} {getCurrency()}</span>
                     </div>
                     {cost.pysznePayDiscount > 0 && (
                       <>
                         <div className="flex justify-between text-green-600">
-                          <span>Pyszne Pay:</span>
-                          <span className="font-medium">-{cost.pysznePayDiscount.toFixed(2)} PLN</span>
+                          <span>{getDiscountServiceName()}:</span>
+                          <span className="font-medium">-{cost.pysznePayDiscount.toFixed(2)} {getCurrency()}</span>
                         </div>
                         <div className="flex justify-between">
                           <span>After discount:</span>
-                          <span className="font-medium">{cost.productsCostAfterDiscount.toFixed(2)} PLN</span>
+                          <span className="font-medium">{cost.productsCostAfterDiscount.toFixed(2)} {getCurrency()}</span>
                         </div>
                       </>
                     )}
                     <div className="flex justify-between">
                       <span>Shared fees:</span>
-                      <span className="font-medium">{cost.sharedFees.toFixed(2)} PLN</span>
+                      <span className="font-medium">{((deliveryFee + serviceFee) / people.length).toFixed(2)} {getCurrency()}</span>
                     </div>
                   </div>
                 </div>

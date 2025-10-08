@@ -1,0 +1,18 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import GroupCalculator from '../../components/GroupCalculator';
+import { loadConfig } from '../../utils/config';
+
+// Load configuration
+const config = await loadConfig();
+---
+
+<Layout title={`Group Calculator - ${config.platform_name} Order Calculator`}>
+	<div class="p-4">
+		<div class="max-w-6xl mx-auto">
+			<Header subtitle="Calculate individual costs for each person in the group" />
+			<GroupCalculator client:load />
+		</div>
+	</div>
+</Layout>
