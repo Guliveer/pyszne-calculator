@@ -363,7 +363,7 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="delivery-fee" className="flex items-center">
+              <Label htmlFor="delivery-fee" className="flex items-center mb-2">
                 <Truck className="h-4 w-4 mr-1" />
                 Delivery Fee ({getCurrency()})
               </Label>
@@ -376,7 +376,7 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
               />
             </div>
             <div>
-              <Label htmlFor="service-fee" className="flex items-center">
+              <Label htmlFor="service-fee" className="flex items-center mb-2">
                 <Settings className="h-4 w-4 mr-1" />
                 Service Fee ({getCurrency()})
               </Label>
