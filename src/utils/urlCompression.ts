@@ -12,7 +12,7 @@ const COMPRESSION_VERSION = 1;
 const FIELD_MAP = {
   // Individual data fields
   'products': 'p',
-  'hasPysznePay': 'h',
+  'hasOrderDiscount': 'h',
   'deliveryFee': 'd',
   'serviceFee': 's',
   'totalPeople': 't',
@@ -29,7 +29,7 @@ const FIELD_MAP = {
   // 'id': 'i', (reused)
   // 'name': 'n', (reused)
   // 'products': 'p', (reused)
-  // 'hasPysznePay': 'h', (reused)
+  // 'hasOrderDiscount': 'h', (reused)
 };
 
 // Reverse mapping for decompression
@@ -313,7 +313,7 @@ function restoreDefaults(obj: any, type: ShareableDataType): any {
         name: product.n || '',
         price: product.r || 0
       })),
-      hasPysznePay: data.h || false,
+      hasOrderDiscount: data.h || false,
       deliveryFee: data.d || 0,
       serviceFee: data.s || 0,
       totalPeople: data.t || 1
@@ -324,7 +324,7 @@ function restoreDefaults(obj: any, type: ShareableDataType): any {
       people: (data.e || []).map((person: any) => ({
         id: person.i || 1,
         name: person.n || '',
-        hasPysznePay: person.h || false,
+        hasOrderDiscount: person.h || false,
         products: (person.p || []).map((product: any) => ({
           id: product.i || 1,
           name: product.n || '',
@@ -585,7 +585,7 @@ export function testUltraCompression(): void {
       { id: 1, name: 'Pizza', price: 25.50 },
       { id: 2, name: 'Drink', price: 8.00 }
     ],
-    hasPysznePay: true,
+    hasOrderDiscount: true,
     deliveryFee: 5.00,
     serviceFee: 2.50,
     totalPeople: 2

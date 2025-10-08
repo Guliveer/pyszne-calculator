@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Trash2, Plus, User, Share2, Check, Users, ShoppingCart, DollarSign, Truck, Settings, CreditCard, Calculator, RotateCcw, UserCircle } from 'lucide-react';
+import { Trash2, Plus, User, Share2, Check, Users, ShoppingCart, DollarSign, Truck, Settings, CreditCard, Calculator, RotateCcw, UserCircle, UserPlus } from 'lucide-react';
 import type { Person, Product, GroupCalculatorResult, IndividualCostBreakdown } from '@/utils/calculator';
 import { calculateGroupCosts, validateProductPrice, validatePositiveNumber } from '@/utils/calculator';
 import { handleNumberKeyDown, parsePositiveNumber } from '@/utils/inputHandling';
@@ -24,7 +24,7 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
       id: 1,
       name: '',
       products: [{ id: 1, name: '', price: 0 }],
-      hasPysznePay: false
+      hasOrderDiscount: false
     }
   ]);
   const [deliveryFee, setDeliveryFee] = useState(0);
@@ -73,7 +73,7 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
     // Check if there's any meaningful data to save
     const hasNonDefaultData = people.some(person =>
       person.name.trim() !== '' ||
-      person.hasPysznePay ||
+      person.hasOrderDiscount ||
       person.products.some(p => p.name.trim() !== '' || p.price > 0)
     ) || deliveryFee > 0 || serviceFee > 0 || people.length > 1;
 
@@ -102,7 +102,7 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
       id: newId,
       name: '',
       products: [{ id: 1, name: '', price: 0 }],
-      hasPysznePay: false
+      hasOrderDiscount: false
     }]);
   };
 
@@ -112,7 +112,7 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
     }
   };
 
-  const updatePerson = (personId: number, field: 'name' | 'hasPysznePay', value: string | boolean) => {
+  const updatePerson = (personId: number, field: 'name' | 'hasOrderDiscount', value: string | boolean) => {
     setPeople(people.map(p => 
       p.id === personId ? { ...p, [field]: value } : p
     ));
@@ -165,7 +165,7 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
       id: 1,
       name: '',
       products: [{ id: 1, name: '', price: 0 }],
-      hasPysznePay: false
+      hasOrderDiscount: false
     }]);
     setDeliveryFee(0);
     setServiceFee(0);
@@ -207,7 +207,7 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button onClick={handleShare} variant="outline" size="sm">
+          <Button onClick={handleShare} variant="secondary" size="sm">
             {shareButtonText === 'Copied!' ? (
               <>
                 <Check className="h-4 w-4 mr-2" />
@@ -225,7 +225,7 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
               </>
             )}
           </Button>
-          <Button onClick={resetCalculator} variant="outline" size="sm">
+          <Button onClick={resetCalculator} variant="secondary" size="sm">
             <RotateCcw className="h-4 w-4 mr-2" />
             Reset
           </Button>
@@ -240,8 +240,8 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
               <Users className="h-5 w-5 mr-2" />
               People in Order
             </span>
-            <Button onClick={addPerson} size="sm" variant="outline">
-              <Plus className="h-4 w-4 mr-1" />
+            <Button onClick={addPerson} size="sm" variant="default">
+              <UserPlus className="h-4 w-4 mr-1" />
               Add Person
             </Button>
           </CardTitle>
@@ -252,40 +252,47 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
         <CardContent className="space-y-6">
           {people.map((person, personIndex) => (
             <div key={person.id} className="border rounded-lg p-4 space-y-4">
-              <div className="flex items-center gap-4">
-                <div className="flex-1">
-                  <Label htmlFor={`person-name-${person.id}`} className="flex items-center">
-                    <UserCircle className="h-4 w-4 mr-1" />
-                    Person {personIndex + 1} Name
-                  </Label>
-                  <Input
-                    id={`person-name-${person.id}`}
-                    placeholder="e.g. John"
-                    value={person.name}
-                    onChange={(e) => updatePerson(person.id, 'name', e.target.value)}
-                  />
+              <div className="flex items-start gap-4">
+                <div className="flex-1 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor={`person-name-${person.id}`} className="flex items-center">
+                      <UserCircle className="h-4 w-4 mr-1" />
+                      Person {personIndex + 1} Name
+                    </Label>
+                    <div className="flex items-center flex-row gap-4">
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          id={`pyszne-pay-${person.id}`}
+                          checked={person.hasOrderDiscount}
+                          onCheckedChange={(checked) => updatePerson(person.id, 'hasOrderDiscount', checked as boolean)}
+                        />
+                        <Label htmlFor={`pyszne-pay-${person.id}`} className="text-sm flex items-center cursor-pointer">
+                          <CreditCard className="h-4 w-4 mr-1" />
+                          {getDiscountServiceName()}
+                        </Label>
+                      </div>
+                      {people.length > 1 && (
+                        <Button
+                          onClick={() => removePerson(person.id)}
+                          size="sm"
+                          variant="ghost"
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50 h-8 w-8 p-0"
+                          title={`Remove ${person.name || `Person ${personIndex + 1}`}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <Input
+                      id={`person-name-${person.id}`}
+                      placeholder="e.g. John"
+                      value={person.name}
+                      onChange={(e) => updatePerson(person.id, 'name', e.target.value)}
+                    />
+                  </div>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id={`pyszne-pay-${person.id}`}
-                    checked={person.hasPysznePay}
-                    onCheckedChange={(checked) => updatePerson(person.id, 'hasPysznePay', checked as boolean)}
-                  />
-                  <Label htmlFor={`pyszne-pay-${person.id}`} className="text-sm flex items-center">
-                    <CreditCard className="h-4 w-4 mr-1" />
-                    {getDiscountServiceName()}
-                  </Label>
-                </div>
-                {people.length > 1 && (
-                  <Button
-                    onClick={() => removePerson(person.id)}
-                    size="sm"
-                    variant="outline"
-                    className="text-red-600 hover:text-red-700"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                )}
               </div>
 
               {/* Person's Products */}
@@ -298,7 +305,7 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
                   <Button
                     onClick={() => addProductToPerson(person.id)}
                     size="sm"
-                    variant="ghost"
+                    variant="secondary"
                   >
                     <Plus className="h-3 w-3 mr-1" />
                     Add Product
@@ -326,7 +333,7 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
                         onClick={() => removeProductFromPerson(person.id, product.id)}
                         size="sm"
                         variant="ghost"
-                        className="text-red-600 hover:text-red-700"
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
@@ -407,8 +414,8 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
                         <span className="font-semibold">
                           {cost.personName || `Person ${cost.personId}`}
                         </span>: {cost.productsSum.toFixed(2)} {getCurrency()}
-                        {cost.pysznePayDiscount > 0 && (
-                          <span className="text-green-600"> - {cost.pysznePayDiscount.toFixed(2)} {getCurrency()} ({getDiscountServiceName()})</span>
+                        {cost.orderDiscountAmount > 0 && (
+                          <span className="text-green-600"> - {cost.orderDiscountAmount.toFixed(2)} {getCurrency()} ({getDiscountServiceName()})</span>
                         )}
                       </span>
                       <span className="font-medium">{cost.individualCost.toFixed(2)} {getCurrency()}</span>
@@ -437,7 +444,7 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
                 </div>
                 
                 <div className="text-xs text-muted-foreground mt-2">
-                  People with {getDiscountServiceName()}: {groupResults.summary.peopleWithPysznePay} / {groupResults.summary.peopleCount}
+                  People with {getDiscountServiceName()}: {groupResults.summary.peopleWithOrderDiscount} / {groupResults.summary.peopleCount}
                 </div>
               </div>
             </CardContent>
@@ -460,7 +467,7 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
           <CardContent>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {groupResults.individualCosts.map((cost: IndividualCostBreakdown) => (
-                <div key={cost.personId} className="bg-card border-2 border-orange-200 p-4 rounded-lg shadow-sm">
+                <div key={cost.personId} className="bg-card border-2 border-orange-300 p-4 rounded-lg shadow-sm">
                   <div className="font-medium text-foreground mb-2 flex items-center">
                     <UserCircle className="h-4 w-4 mr-1" />
                     {cost.personName || `Person ${cost.personId}`}
@@ -473,11 +480,11 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
                       <span>Products:</span>
                       <span className="font-medium">{cost.productsSum.toFixed(2)} {getCurrency()}</span>
                     </div>
-                    {cost.pysznePayDiscount > 0 && (
+                    {cost.orderDiscountAmount > 0 && (
                       <>
                         <div className="flex justify-between text-green-600">
                           <span>{getDiscountServiceName()}:</span>
-                          <span className="font-medium">-{cost.pysznePayDiscount.toFixed(2)} {getCurrency()}</span>
+                          <span className="font-medium">-{cost.orderDiscountAmount.toFixed(2)} {getCurrency()}</span>
                         </div>
                         <div className="flex justify-between">
                           <span>After discount:</span>

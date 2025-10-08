@@ -16,7 +16,7 @@ interface StoredData<T> {
 // Interface for individual calculator data
 export interface IndividualCalculatorData {
   products: Product[];
-  hasPysznePay: boolean;
+  hasOrderDiscount: boolean;
   deliveryFee: number;
   serviceFee: number;
   totalPeople: number;

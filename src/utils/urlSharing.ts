@@ -130,7 +130,7 @@ export function sanitizeSharedData(data: ShareableData, type: ShareableDataType)
         name: String(product.name || '').slice(0, 100), // Limit name length
         price: Math.max(0, Math.min(10000, Number(product.price) || 0)) // Reasonable price limits
       })),
-      hasPysznePay: Boolean(individualData.hasPysznePay),
+      hasOrderDiscount: Boolean(individualData.hasOrderDiscount),
       deliveryFee: Math.max(0, Math.min(1000, Number(individualData.deliveryFee) || 0)),
       serviceFee: Math.max(0, Math.min(1000, Number(individualData.serviceFee) || 0)),
       totalPeople: Math.max(1, Math.min(100, Math.floor(Number(individualData.totalPeople) || 1)))
@@ -146,7 +146,7 @@ export function sanitizeSharedData(data: ShareableData, type: ShareableDataType)
           name: String(product.name || '').slice(0, 100),
           price: Math.max(0, Math.min(10000, Number(product.price) || 0))
         })),
-        hasPysznePay: Boolean(person.hasPysznePay)
+        hasOrderDiscount: Boolean(person.hasOrderDiscount)
       })),
       deliveryFee: Math.max(0, Math.min(1000, Number(groupData.deliveryFee) || 0)),
       serviceFee: Math.max(0, Math.min(1000, Number(groupData.serviceFee) || 0))
