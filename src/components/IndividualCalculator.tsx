@@ -9,7 +9,7 @@ import type { Product } from '@/utils/calculator';
 import { calculateIndividualCost, validateProductPrice, validatePositiveNumber } from '@/utils/calculator';
 import { handleNumberKeyDown, parsePositiveNumber, parsePositiveInteger } from '@/utils/inputHandling';
 import { saveIndividualCalculatorData, loadIndividualCalculatorData } from '@/utils/storage';
-import { generateIndividualShareUrl, copyToClipboard } from '@/utils/urlSharing';
+import { generateIndividualShareUrl, copyToClipboard, decodeDataFromUrl } from '@/utils/urlSharing';
 import type { ShareableIndividualData } from '@/utils/urlSharing';
 import { CurrencyInput } from '@/components/CurrencyInput';
 import { getDiscountAmount, getCurrency, getDiscountServiceDisplayText } from '@/utils/config';
@@ -35,8 +35,8 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
 
   // Load shared data or saved data on component mount
   useEffect(() => {
+    // First check for shared data from props (legacy support)
     if (sharedData) {
-      // Load shared data (takes precedence over localStorage)
       setProducts(sharedData.products);
       setHasPysznePay(sharedData.hasPysznePay);
       setDeliveryFee(sharedData.deliveryFee);
@@ -44,16 +44,28 @@ export default function IndividualCalculator({ sharedData }: IndividualCalculato
       setTotalPeople(sharedData.totalPeople);
       setIsSharedData(true);
     } else {
-      // Load saved data from localStorage
-      const savedData = loadIndividualCalculatorData();
-      if (savedData) {
-        setProducts(savedData.products);
-        setHasPysznePay(savedData.hasPysznePay);
-        setDeliveryFee(savedData.deliveryFee);
-        setServiceFee(savedData.serviceFee);
-        setTotalPeople(savedData.totalPeople);
+      // Check for shared data in URL query parameters
+      const urlSharedData = decodeDataFromUrl();
+      if (urlSharedData && urlSharedData.type === 'individual') {
+        const individualData = urlSharedData.data as ShareableIndividualData;
+        setProducts(individualData.products);
+        setHasPysznePay(individualData.hasPysznePay);
+        setDeliveryFee(individualData.deliveryFee);
+        setServiceFee(individualData.serviceFee);
+        setTotalPeople(individualData.totalPeople);
+        setIsSharedData(true);
+      } else {
+        // Load saved data from localStorage
+        const savedData = loadIndividualCalculatorData();
+        if (savedData) {
+          setProducts(savedData.products);
+          setHasPysznePay(savedData.hasPysznePay);
+          setDeliveryFee(savedData.deliveryFee);
+          setServiceFee(savedData.serviceFee);
+          setTotalPeople(savedData.totalPeople);
+        }
+        setIsSharedData(false);
       }
-      setIsSharedData(false);
     }
     setIsInitialized(true);
   }, [sharedData]);

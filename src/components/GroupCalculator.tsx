@@ -9,7 +9,7 @@ import type { Person, Product, GroupCalculatorResult, IndividualCostBreakdown } 
 import { calculateGroupCosts, validateProductPrice, validatePositiveNumber } from '@/utils/calculator';
 import { handleNumberKeyDown, parsePositiveNumber } from '@/utils/inputHandling';
 import { saveGroupCalculatorData, loadGroupCalculatorData } from '@/utils/storage';
-import { generateGroupShareUrl, copyToClipboard } from '@/utils/urlSharing';
+import { generateGroupShareUrl, copyToClipboard, decodeDataFromUrl } from '@/utils/urlSharing';
 import type { ShareableGroupData } from '@/utils/urlSharing';
 import { CurrencyInput } from '@/components/CurrencyInput';
 import { getCurrency, getDiscountServiceName } from '@/utils/config';
@@ -37,21 +37,31 @@ export default function GroupCalculator({ sharedData }: GroupCalculatorProps) {
 
   // Load shared data or saved data on component mount
   useEffect(() => {
+    // First check for shared data from props (legacy support)
     if (sharedData) {
-      // Load shared data (takes precedence over localStorage)
       setPeople(sharedData.people);
       setDeliveryFee(sharedData.deliveryFee);
       setServiceFee(sharedData.serviceFee);
       setIsSharedData(true);
     } else {
-      // Load saved data from localStorage
-      const savedData = loadGroupCalculatorData();
-      if (savedData) {
-        setPeople(savedData.people);
-        setDeliveryFee(savedData.deliveryFee);
-        setServiceFee(savedData.serviceFee);
+      // Check for shared data in URL query parameters
+      const urlSharedData = decodeDataFromUrl();
+      if (urlSharedData && urlSharedData.type === 'group') {
+        const groupData = urlSharedData.data as ShareableGroupData;
+        setPeople(groupData.people);
+        setDeliveryFee(groupData.deliveryFee);
+        setServiceFee(groupData.serviceFee);
+        setIsSharedData(true);
+      } else {
+        // Load saved data from localStorage
+        const savedData = loadGroupCalculatorData();
+        if (savedData) {
+          setPeople(savedData.people);
+          setDeliveryFee(savedData.deliveryFee);
+          setServiceFee(savedData.serviceFee);
+        }
+        setIsSharedData(false);
       }
-      setIsSharedData(false);
     }
     setIsInitialized(true);
   }, [sharedData]);
