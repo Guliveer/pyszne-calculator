@@ -1,4 +1,4 @@
-import { getDiscountAmount } from './config';
+import { getDiscountAmount, getCurrency } from './config';
 
 export interface Product {
   id: number;
@@ -181,8 +181,8 @@ export function testIndividualCalculator() {
     const passed = Math.abs(result - testCase.expected) < 0.01;
     
     console.log(`Test ${index + 1}: ${testCase.name}`);
-    console.log(`  Expected: ${testCase.expected.toFixed(2)} ${import('./config').then(c => c.getCurrency())}`);
-    console.log(`  Got: ${result.toFixed(2)} ${import('./config').then(c => c.getCurrency())}`);
+    console.log(`  Expected: ${testCase.expected.toFixed(2)} ${getCurrency()}`);
+    console.log(`  Got: ${result.toFixed(2)} ${getCurrency()}`);
     console.log(`  Status: ${passed ? '✅ PASSED' : '❌ FAILED'}`);
   });
 }
@@ -216,8 +216,8 @@ export function testGroupCalculator() {
   console.log("Testing Group Calculator...");
   console.log("Individual costs:");
   result.individualCosts.forEach(cost => {
-    console.log(`  ${cost.personName}: ${cost.individualCost.toFixed(2)} ${import('./config').then(c => c.getCurrency())} (products: ${cost.productsSum.toFixed(2)}, discount: ${cost.pysznePayDiscount.toFixed(2)})`);
+    console.log(`  ${cost.personName}: ${cost.individualCost.toFixed(2)} ${getCurrency()} (products: ${cost.productsSum.toFixed(2)}, discount: ${cost.pysznePayDiscount.toFixed(2)})`);
   });
-  console.log(`Total cost: ${result.summary.totalCost.toFixed(2)} ${import('./config').then(c => c.getCurrency())}`);
-  console.log(`Expected total: ${(Math.max(0, 25.00 - getDiscountAmount()) + Math.max(0, 20.00 - 0) + 6.00 + 4.00).toFixed(2)} ${import('./config').then(c => c.getCurrency())}`);
+  console.log(`Total cost: ${result.summary.totalCost.toFixed(2)} ${getCurrency()}`);
+  console.log(`Expected total: ${(Math.max(0, 25.00 - getDiscountAmount()) + Math.max(0, 20.00 - 0) + 6.00 + 4.00).toFixed(2)} ${getCurrency()}`);
 }

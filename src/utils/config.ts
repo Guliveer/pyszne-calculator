@@ -1,7 +1,9 @@
 /**
- * Configuration utility for the Pyszne order calculator
+ * Configuration utility for the order calculator
  * Loads configuration from config.json and provides type-safe access
  */
+
+import cfg from '../../config.json';
 
 export interface AppConfig {
   platform_name: string;
@@ -18,70 +20,22 @@ const DEFAULT_CONFIG: AppConfig = {
   currency: "PLN"
 };
 
-let cachedConfig: AppConfig | null = null;
+// Validate and cache the imported configuration
+const validatedConfig = validateConfig(cfg);
 
 /**
  * Load configuration from config.json
- * Uses caching to avoid multiple fetch requests
+ * Returns the pre-loaded and validated configuration synchronously
  */
 export async function loadConfig(): Promise<AppConfig> {
-  // Return cached config if available
-  if (cachedConfig) {
-    return cachedConfig;
-  }
-
-  try {
-    // In Astro, we need to handle both server and client contexts
-    if (typeof window === 'undefined') {
-      // Server-side: use dynamic import for Node.js
-      try {
-        const fs = await import('fs');
-        const path = await import('path');
-        const configPath = path.resolve(process.cwd(), 'config.json');
-        const configData = fs.readFileSync(configPath, 'utf-8');
-        const config = JSON.parse(configData) as AppConfig;
-        
-        // Validate configuration
-        const validatedConfig = validateConfig(config);
-        cachedConfig = validatedConfig;
-        return validatedConfig;
-      } catch (serverError) {
-        console.warn('Failed to load config on server:', serverError);
-        cachedConfig = DEFAULT_CONFIG;
-        return DEFAULT_CONFIG;
-      }
-    } else {
-      // Client-side: use fetch
-      try {
-        const response = await fetch('/config.json');
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-        const config = await response.json() as AppConfig;
-        
-        // Validate configuration
-        const validatedConfig = validateConfig(config);
-        cachedConfig = validatedConfig;
-        return validatedConfig;
-      } catch (clientError) {
-        console.warn('Failed to load config on client:', clientError);
-        cachedConfig = DEFAULT_CONFIG;
-        return DEFAULT_CONFIG;
-      }
-    }
-  } catch (error) {
-    console.error('Unexpected error loading configuration:', error);
-    cachedConfig = DEFAULT_CONFIG;
-    return DEFAULT_CONFIG;
-  }
+  return validatedConfig;
 }
 
 /**
- * Get configuration synchronously (returns cached config or default)
- * Use this only after loadConfig() has been called at least once
+ * Get configuration synchronously
  */
 export function getConfig(): AppConfig {
-  return cachedConfig || DEFAULT_CONFIG;
+  return validatedConfig;
 }
 
 /**
@@ -111,9 +65,11 @@ function validateConfig(config: any): AppConfig {
 
 /**
  * Reset cached configuration (useful for testing)
+ * Note: With direct import, configuration is loaded at module initialization
  */
 export function resetConfigCache(): void {
-  cachedConfig = null;
+  // No-op: Configuration is now loaded directly via import and cannot be reset
+  console.warn('resetConfigCache() is deprecated with direct import approach');
 }
 
 /**
